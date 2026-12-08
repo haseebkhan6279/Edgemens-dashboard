@@ -22,7 +22,7 @@ export function Sidebar() {
       className={`fixed inset-y-0 start-0 z-40 hidden flex-col border-e border-white/5 bg-navy-900 text-gray-300 transition-[width] duration-300 lg:flex ${collapsed ? "w-[88px]" : "w-[272px]"}`}
     >
       <div className={`flex h-[72px] items-center gap-3 border-b border-white/5 px-6 ${collapsed ? "justify-center px-0" : ""}`}>
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-[0_6px_20px_-6px_rgb(91_91_240/0.8)]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-500 text-white shadow-[0_6px_20px_-6px_rgb(13_148_136/0.8)]">
           <Scissors className="size-5" />
         </span>
         {!collapsed && (
