@@ -1,0 +1,83 @@
+export type ID = string;
+export type PaymentMethod = "cash" | "jazzcash" | "easypaisa" | "bank" | "card";
+export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "jazzcash", "easypaisa", "bank", "card"];
+export type ServiceCategory = "hair" | "beard" | "facial" | "color" | "package";
+export type BookingStatus = "booked" | "in_progress" | "completed" | "cancelled" | "no_show";
+export type PaymentStatus = "paid" | "partial" | "udhaar";
+export type VerificationStatus = "not_required" | "pending" | "verified" | "rejected";
+export type CustomerTag = "vip" | "regular" | "new";
+export type Role = "owner" | "manager" | "cashier" | "worker";
+export type SalaryType = "fixed" | "commission" | "fixed_commission";
+export type ExpenseCategory =
+  | "rent" | "electricity" | "gas" | "water" | "internet" | "supplies"
+  | "salaries" | "maintenance" | "tea_misc" | "other";
+
+export interface Customer {
+  id: ID; name: string; phone: string; whatsapp: string; gender: "male" | "female";
+  dob?: string; preferredWorkerId?: ID; notes?: string; photoUrl?: string;
+  tag: CustomerTag; loyaltyPoints: number; createdAt: string;
+}
+export interface Worker {
+  id: ID; name: string; phone: string; cnic: string; role: string; joinedAt: string;
+  salaryType: SalaryType; fixedSalary: number; commissionPct: number; active: boolean; color: string;
+}
+export interface Service {
+  id: ID; name: string; nameUr: string; category: ServiceCategory; price: number;
+  durationMin: number; commissionType: "percent" | "fixed"; commissionValue: number;
+  includes?: ID[]; // packages
+}
+export interface Booking {
+  id: ID; customerId: ID; workerId: ID; serviceIds: ID[]; start: string; end: string;
+  status: BookingStatus; walkIn: boolean;
+  /** Set when the booking was charged at the POS; completed without it = income not yet recorded. */
+  saleId?: ID;
+}
+export interface SalePayment {
+  method: PaymentMethod; amount: number; tid?: string; verification: VerificationStatus;
+  proofUrl?: string; at?: string; // at: when received (recoveries come later than the sale)
+}
+export interface SaleItem { serviceId?: ID; productId?: ID; name: string; qty: number; price: number; workerId: ID; commission: number }
+export interface Sale {
+  id: ID; receiptNo: string; customerId?: ID; items: SaleItem[]; subtotal: number; discount: number; tax?: number; couponCode?: string;
+  total: number; paid: number; payments: SalePayment[]; status: PaymentStatus; createdAt: string;
+}
+export interface Expense {
+  id: ID; category: ExpenseCategory; amount: number; date: string; method: PaymentMethod;
+  note?: string; recurring: boolean; receiptUrl?: string;
+}
+export interface Product {
+  id: ID; name: string; sku: string; stock: number; lowStockAt: number; purchasePrice: number; salePrice: number;
+}
+export interface Db {
+  /** Data format version (see migrate in api.ts). */
+  v?: number;
+  customers: Customer[]; workers: Worker[]; services: Service[]; bookings: Booking[];
+  sales: Sale[]; expenses: Expense[]; products: Product[];
+  attendance: Attendance[]; leaves: Leave[]; advances: Advance[]; payouts: Payout[];
+  recurring: RecurringExpense[]; stockMoves: StockMove[]; cashClosings: CashClosing[];
+  coupons: Coupon[]; campaigns: Campaign[];
+}
+
+export interface Attendance { id: ID; workerId: ID; date: string /* yyyy-mm-dd */; checkIn?: string; checkOut?: string }
+export type LeaveType = "casual" | "sick" | "unpaid";
+export interface Leave { id: ID; workerId: ID; from: string; to: string; type: LeaveType; reason?: string }
+export interface Advance { id: ID; workerId: ID; amount: number; date: string; note?: string; payoutId?: ID }
+export interface Payout {
+  id: ID; workerId: ID; periodStart: string; periodEnd: string;
+  fixed: number; commission: number; advances: number; net: number; paidAt: string; method: PaymentMethod;
+}
+
+export interface RecurringExpense { id: ID; category: ExpenseCategory; amount: number; dayOfMonth: number; note?: string; active: boolean }
+export type StockMoveType = "purchase" | "sale" | "use" | "adjust";
+export interface StockMove { id: ID; productId: ID; type: StockMoveType; qty: number /* + in, − out */; unitCost?: number; date: string; note?: string }
+
+export interface CashClosing { id: ID; date: string /* yyyy-mm-dd */; opening: number; expected: number; counted: number; note?: string; closedAt: string }
+
+/** Discount code redeemable at the POS. customerId set = personal (birthday / loyalty) coupon. */
+export interface Coupon {
+  id: ID; code: string; kind: "pct" | "flat"; value: number; minSpend?: number; expiresAt?: string;
+  maxUses?: number; used: number; active: boolean; customerId?: ID; source: "manual" | "birthday" | "loyalty" | "winback"; createdAt: string;
+}
+export type Segment = "all" | "inactive" | "vip" | "new" | "birthday" | "udhaar" | "loyal";
+/** A WhatsApp broadcast: messages are sent one by one through wa.me, sentTo tracks progress. */
+export interface Campaign { id: ID; name: string; segment: Segment; message: string; couponCode?: string; audience: ID[]; sentTo: ID[]; createdAt: string }

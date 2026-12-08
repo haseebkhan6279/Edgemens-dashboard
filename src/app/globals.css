@@ -1,26 +1,86 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-urdu: var(--font-nastaliq), serif;
+
+  /* Readability for all users: the smallest text sizes are one step larger than Tailwind's defaults. */
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.3rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.5rem;
+
+  /* TailAdmin-style brand scale */
+  --color-brand-25: #f2f7ff;
+  --color-brand-50: #ecf3ff;
+  --color-brand-100: #dde9ff;
+  --color-brand-200: #c2d6ff;
+  --color-brand-300: #9cb9ff;
+  --color-brand-400: #7592ff;
+  --color-brand-500: #465fff;
+  --color-brand-600: #3641f5;
+  --color-brand-700: #2a31d8;
+  --color-brand-800: #252dae;
+  --color-brand-900: #262e89;
+
+  --color-gray-25: #fcfcfd;
+  --color-gray-50: #f9fafb;
+  --color-gray-100: #f2f4f7;
+  --color-gray-200: #e4e7ec;
+  --color-gray-300: #d0d5dd;
+  --color-gray-400: #98a2b3;
+  --color-gray-500: #667085;
+  --color-gray-600: #475467;
+  --color-gray-700: #344054;
+  --color-gray-800: #1d2939;
+  --color-gray-900: #101828;
+  --color-gray-950: #0c111d;
+  --color-gray-dark: #1a2231;
+
+  --shadow-soft: 0 1px 3px 0 rgb(16 24 40 / 0.06), 0 8px 24px -6px rgb(16 24 40 / 0.08);
+  --shadow-lift: 0 12px 32px -8px rgb(70 95 255 / 0.35);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html { -webkit-tap-highlight-color: transparent; }
+body { @apply bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 font-sans; }
+
+/* Urdu: Nastaliq needs generous line-height */
+html[lang="ur"] body { font-family: var(--font-urdu), var(--font-poppins), serif; line-height: 2; }
+html[lang="ur"] .num { font-family: var(--font-poppins), sans-serif; direction: ltr; unicode-bidi: isolate; }
+
+:focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+.pb-safe { padding-bottom: max(env(safe-area-inset-bottom), 0.5rem); }
+
+/* ApexCharts theming */
+.apexcharts-tooltip { @apply !rounded-xl !border-gray-200 !shadow-soft dark:!border-gray-700 dark:!bg-gray-800; }
+.apexcharts-tooltip-title { @apply !border-gray-100 !bg-gray-50 dark:!border-gray-700 dark:!bg-gray-900; }
+.apexcharts-xaxistooltip { @apply !hidden; }
+.apexcharts-legend-text { @apply !text-gray-500 dark:!text-gray-400; }
+
+.skeleton { @apply animate-pulse rounded-xl bg-gray-200/70 dark:bg-gray-800; }
+
+/* Print only the receipt */
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: fixed; inset: 0 auto auto 0; width: 80mm; box-shadow: none !important; }
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Gentle staggered entry for stat cards (CSS, so it never stalls; disabled for reduced motion). */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+.animate-rise { animation: rise 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .animate-rise { animation: none; } }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+/* Indeterminate top progress bar (route changes that take a moment). */
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+
+/* Urdu (Nastaliq) letters are much taller than Latin ones: give every text size room so lines never overlap
+   or get clipped. Numbers (.num, Poppins) keep their compact spacing. */
+html[lang="ur"] :is(.text-xs, .text-sm, .text-base, .text-lg, .text-xl, .text-\[13px\], .text-\[15px\]):not(.num) { line-height: 1.9; }
+html[lang="ur"] .truncate:not(.num) { padding-block: 0.15em; }

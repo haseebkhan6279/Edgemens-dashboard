@@ -1,0 +1,193 @@
+"use client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { generateSeed } from "./mock/seed";
+import { idbDel, idbGet, idbSet } from "./idb";
+import { useOutbox } from "@/store/outbox";
+import type { CashClosing, Expense, Product, RecurringExpense, StockMove, Advance, Leave, Payout, Worker, Booking, Customer, Db, PaymentMethod, Sale, SalePayment, Service, VerificationStatus, Coupon, Campaign } from "./types";
+import { providers } from "./payments/provider";
+import { SHOP } from "./shop";
+import { ymd } from "./workers";
+
+/**
+ * Data access layer. Today it serves seeded demo data from memory;
+ * swap these functions for Supabase queries (see supabase/schema.sql) without touching the UI.
+ */
+let cache: Db | null = null;
+const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+const KEY = "db-v1";
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/** Debounced write-through to IndexedDB so data survives reloads and the app works offline. */
+function persistDb(db: Db) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { idbSet(KEY, db).catch(() => {}); }, 400);
+}
+
+/** Upgrades data saved by older versions in place, so the owner's records are never wiped. */
+function migrate(db: Db): Db {
+  if ((db.v ?? 1) >= 2) return db;
+  // v2 tracks billing on bookings: older completed bookings are treated as already charged.
+  return { ...db, v: 2, bookings: db.bookings.map((b) => (b.status === "completed" && !b.saleId ? { ...b, saleId: "legacy" } : b)) };
+}
+
+export async function fetchDb(): Promise<Db> {
+  await delay(300); // show off skeletons; remove with a real backend
+  if (!cache) {
+    const saved = await idbGet<Db>(KEY).catch(() => undefined);
+    cache = saved && saved.coupons ? migrate(saved) : generateSeed(new Date());
+    if (!saved) persistDb(cache);
+  }
+  return cache;
+}
+
+export async function resetDb() { cache = null; await idbDel(KEY); }
+export async function restoreDb(db: Db) { cache = db; await idbSet(KEY, db); }
+
+export function useDb() {
+  return useQuery({ queryKey: ["db"], queryFn: fetchDb, staleTime: Infinity });
+}
+
+export const uid = (p: string) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+const BLOCKING: Booking["status"][] = ["booked", "in_progress", "completed"];
+
+/** Returns the clashing booking if the worker is already busy in [start, end). */
+export function findClash(db: Db, b: Pick<Booking, "workerId" | "start" | "end"> & { id?: string }) {
+  const s = new Date(b.start).getTime(), e = new Date(b.end).getTime();
+  return db.bookings.find((x) => x.id !== b.id && x.workerId === b.workerId && BLOCKING.includes(x.status)
+    && new Date(x.start).getTime() < e && new Date(x.end).getTime() > s);
+}
+
+export class ClashError extends Error { constructor(public clash: Booking) { super("Worker already booked"); } }
+
+/** Mutations: each one updates the in-memory db and the query cache. */
+export function useMutations() {
+  const qc = useQueryClient();
+  const apply = (fn: (db: Db) => Db) => {
+    const cur = qc.getQueryData<Db>(["db"]);
+    if (!cur) return;
+    cache = fn(cur);
+    qc.setQueryData(["db"], cache);
+    persistDb(cache);
+  };
+  const upsert = <T extends { id: string }>(list: T[], item: T) =>
+    list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
+
+  return {
+    saveCustomer: (c: Customer) => apply((db) => ({ ...db, customers: upsert(db.customers, c) })),
+    saveService: (s: Service) => apply((db) => ({ ...db, services: upsert(db.services, s) })),
+    deleteService: (id: string) => apply((db) => ({ ...db, services: db.services.filter((s) => s.id !== id) })),
+    /** Throws ClashError on double-booking. */
+    saveBooking: (b: Booking) => {
+      const cur = qc.getQueryData<Db>(["db"]);
+      if (cur && BLOCKING.includes(b.status)) {
+        const clash = findClash(cur, b);
+        if (clash) throw new ClashError(clash);
+      }
+      apply((db) => ({ ...db, bookings: upsert(db.bookings, b) }));
+    },
+    /** Records a sale: decrements product stock, adds loyalty points, completes the linked booking. */
+    addSale: (sale: Sale, bookingId?: string) => { if (typeof navigator !== "undefined" && !navigator.onLine) useOutbox.getState().add(sale.id); apply((db) => ({
+      ...db,
+      coupons: sale.couponCode ? db.coupons.map((c) => (c.code === sale.couponCode ? { ...c, used: c.used + 1 } : c)) : db.coupons,
+      sales: [...db.sales, sale],
+      products: db.products.map((p) => { const q = sale.items.filter((i) => i.productId === p.id).reduce((a, i) => a + i.qty, 0); return q ? { ...p, stock: p.stock - q } : p; }),
+      stockMoves: [...sale.items.filter((i) => i.productId).map((i) => ({ id: uid("sm"), productId: i.productId!, type: "sale" as const, qty: -i.qty, date: sale.createdAt, note: sale.receiptNo })), ...db.stockMoves],
+      customers: db.customers.map((c) => c.id === sale.customerId ? { ...c, loyaltyPoints: c.loyaltyPoints + Math.floor(sale.paid / 100) * SHOP.loyaltyPer100 } : c),
+      bookings: bookingId ? db.bookings.map((b) => (b.id === bookingId ? { ...b, status: "completed", saleId: sale.id } : b)) : db.bookings,
+    })); },
+    /** Exact reverse of addSale (for Undo right after a mistake): stock, loyalty, coupon use and booking link. */
+    voidSale: (saleId: string) => apply((db) => {
+      const sale = db.sales.find((s) => s.id === saleId);
+      if (!sale) return db;
+      return {
+        ...db,
+        sales: db.sales.filter((s) => s.id !== saleId),
+        coupons: sale.couponCode ? db.coupons.map((c) => (c.code === sale.couponCode ? { ...c, used: Math.max(0, c.used - 1) } : c)) : db.coupons,
+        products: db.products.map((p) => { const q = sale.items.filter((i) => i.productId === p.id).reduce((a, i) => a + i.qty, 0); return q ? { ...p, stock: p.stock + q } : p; }),
+        stockMoves: db.stockMoves.filter((m) => !(m.type === "sale" && m.note === sale.receiptNo)),
+        customers: db.customers.map((c) => (c.id === sale.customerId ? { ...c, loyaltyPoints: Math.max(0, c.loyaltyPoints - Math.floor(sale.paid / 100) * SHOP.loyaltyPer100) } : c)),
+        bookings: db.bookings.map((b) => (b.saleId === saleId ? { ...b, saleId: undefined } : b)),
+      };
+    }),
+    setVerification: (saleId: string, index: number, v: VerificationStatus) => apply((db) => ({
+      ...db,
+      sales: db.sales.map((s) => {
+        if (s.id !== saleId) return s;
+        const payments = s.payments.map((p, i) => (i === index ? { ...p, verification: v } : p));
+        // A rejected payment no longer counts towards what was paid.
+        const paid = payments.filter((p) => p.verification !== "rejected").reduce((a, p) => a + p.amount, 0);
+        return { ...s, payments, paid, status: paid >= s.total ? "paid" : paid > 0 ? "partial" : "udhaar" };
+      }),
+    })),
+    /** Udhaar recovery: applies the amount to the customer's oldest unpaid sales first. */
+    recordRecovery: async (customerId: string, amount: number, method: PaymentMethod, tid?: string, proofUrl?: string) => {
+      const res = await providers[method].initiate({ saleId: "recovery", amount, tid });
+      const verification: SalePayment["verification"] = res.status === "pending_verification" ? "pending" : method === "cash" || method === "card" ? "not_required" : "verified";
+      apply((db) => {
+        let left = amount;
+        const at = new Date().toISOString();
+        const sales = [...db.sales].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((s) => {
+          if (left <= 0 || s.customerId !== customerId || s.paid >= s.total) return s;
+          const pay = Math.min(left, s.total - s.paid); left -= pay;
+          const paid = s.paid + pay;
+          return { ...s, paid, status: paid >= s.total ? "paid" as const : "partial" as const, payments: [...s.payments, { method, amount: pay, tid, proofUrl, verification, at }] };
+        });
+        return { ...db, sales };
+      });
+    },
+    saveWorker: (w: Worker) => apply((db) => ({ ...db, workers: upsert(db.workers, w) })),
+    checkIn: (workerId: string) => apply((db) => {
+      const now = new Date(); const date = ymd(now);
+      if (db.attendance.some((a) => a.workerId === workerId && a.date === date)) return db;
+      return { ...db, attendance: [...db.attendance, { id: uid("at"), workerId, date, checkIn: now.toISOString() }] };
+    }),
+    checkOut: (workerId: string) => apply((db) => {
+      const date = ymd(new Date());
+      return { ...db, attendance: db.attendance.map((a) => (a.workerId === workerId && a.date === date && !a.checkOut ? { ...a, checkOut: new Date().toISOString() } : a)) };
+    }),
+    addLeave: (l: Leave) => apply((db) => ({ ...db, leaves: [l, ...db.leaves] })),
+    deleteLeave: (id: string) => apply((db) => ({ ...db, leaves: db.leaves.filter((l) => l.id !== id) })),
+    addAdvance: (a: Advance) => apply((db) => ({ ...db, advances: [a, ...db.advances] })),
+    /** Settles a worker for a period: records the payout and marks the deducted advances. */
+    payWorker: (p: Payout, advanceIds: string[]) => apply((db) => ({
+      ...db, payouts: [p, ...db.payouts],
+      advances: db.advances.map((a) => (advanceIds.includes(a.id) ? { ...a, payoutId: p.id } : a)),
+    })),
+    saveExpense: (e: Expense) => apply((db) => ({ ...db, expenses: upsert(db.expenses, e) })),
+    deleteExpense: (id: string) => apply((db) => ({ ...db, expenses: db.expenses.filter((e) => e.id !== id) })),
+    saveRecurring: (r: RecurringExpense) => apply((db) => ({ ...db, recurring: upsert(db.recurring, r) })),
+    saveProduct: (p: Product) => apply((db) => ({ ...db, products: upsert(db.products, p) })),
+    /** Stock in/out. A purchase can also be booked as a Supplies expense. */
+    moveStock: (m: StockMove, asExpense?: { method: PaymentMethod }) => apply((db) => {
+      const p = db.products.find((x) => x.id === m.productId)!;
+      const expenses = asExpense && m.qty > 0 && m.unitCost
+        ? [{ id: uid("e"), category: "supplies" as const, amount: m.unitCost * m.qty, date: m.date, method: asExpense.method, note: `${p.name} × ${m.qty}`, recurring: false }, ...db.expenses]
+        : db.expenses;
+      return {
+        ...db, expenses, stockMoves: [m, ...db.stockMoves],
+        products: db.products.map((x) => (x.id === m.productId ? { ...x, stock: x.stock + m.qty, purchasePrice: m.type === "purchase" && m.unitCost ? m.unitCost : x.purchasePrice } : x)),
+      };
+    }),
+    saveCoupon: (c: Coupon) => apply((db) => ({ ...db, coupons: db.coupons.some((x) => x.id === c.id) ? db.coupons.map((x) => (x.id === c.id ? c : x)) : [c, ...db.coupons] })),
+    saveCampaign: (c: Campaign) => apply((db) => ({ ...db, campaigns: db.campaigns.some((x) => x.id === c.id) ? db.campaigns.map((x) => (x.id === c.id ? c : x)) : [c, ...db.campaigns] })),
+    markSent: (campaignId: string, customerId: string) => apply((db) => ({ ...db, campaigns: db.campaigns.map((c) => (c.id === campaignId && !c.sentTo.includes(customerId) ? { ...c, sentTo: [...c.sentTo, customerId] } : c)) })),
+    /** Converts loyalty points into a personal flat coupon (1 point = Rs 1). */
+    redeemPoints: (customerId: string, points: number, coupon: Coupon) => apply((db) => ({
+      ...db, coupons: [coupon, ...db.coupons],
+      customers: db.customers.map((c) => (c.id === customerId ? { ...c, loyaltyPoints: Math.max(0, c.loyaltyPoints - points) } : c)),
+    })),
+    saveClosing: (c: CashClosing) => apply((db) => ({ ...db, cashClosings: [c, ...db.cashClosings.filter((x) => x.date !== c.date)] })),
+    setBookingStatus: (id: string, status: Booking["status"]) =>
+      apply((db) => ({ ...db, bookings: db.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),
+  };
+}
+
+/** Pushes queued offline sales. Demo backend: simulated round-trip. Real backend: upsert on sales.client_id. */
+export async function flushOutbox(): Promise<number> {
+  const ids = useOutbox.getState().pending;
+  if (!ids.length) return 0;
+  await delay(800);
+  useOutbox.getState().clear(ids);
+  return ids.length;
+}

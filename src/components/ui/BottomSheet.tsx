@@ -1,0 +1,22 @@
+"use client";
+import { Drawer } from "vaul";
+import type { ReactNode } from "react";
+
+/** Mobile-first modal: a draggable bottom sheet (Vaul). */
+export function BottomSheet({ open, onOpenChange, title, children }: {
+  open: boolean; onOpenChange: (o: boolean) => void; title: string; children: ReactNode;
+}) {
+  return (
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
+      <Drawer.Portal>
+        <Drawer.Overlay className="fixed inset-0 z-50 bg-gray-950/40 backdrop-blur-sm" />
+        <Drawer.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] max-w-lg flex-col rounded-t-3xl bg-white outline-none dark:bg-gray-900">
+          <div className="mx-auto mt-3 h-1.5 w-12 rounded-full bg-gray-300 dark:bg-gray-700" />
+          <Drawer.Title className="px-5 pt-4 text-lg font-semibold text-gray-900 dark:text-white">{title}</Drawer.Title>
+          <Drawer.Description className="sr-only">{title}</Drawer.Description>
+          <div className="pb-safe overflow-y-auto px-5 pt-3 pb-6">{children}</div>
+        </Drawer.Content>
+      </Drawer.Portal>
+    </Drawer.Root>
+  );
+}

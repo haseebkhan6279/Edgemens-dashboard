@@ -1,0 +1,24 @@
+import {
+  BarChart3, CalendarClock, ContactRound, LayoutDashboard, Megaphone, Package, Receipt,
+  Scissors, Settings, ShoppingCart, UsersRound, Wallet, type LucideIcon,
+} from "lucide-react";
+import type { TKey } from "@/lib/i18n";
+
+export interface NavItem { href: string; label: TKey; icon: LucideIcon; group: "main" | "manage" | "system" }
+
+export const NAV: NavItem[] = [
+  { href: "/", label: "dashboard", icon: LayoutDashboard, group: "main" },
+  { href: "/pos", label: "pos", icon: ShoppingCart, group: "main" },
+  { href: "/bookings", label: "bookings", icon: CalendarClock, group: "main" },
+  { href: "/customers", label: "customers", icon: ContactRound, group: "main" },
+  { href: "/payments", label: "payments", icon: Wallet, group: "main" },
+  { href: "/services", label: "services", icon: Scissors, group: "manage" },
+  { href: "/workers", label: "workers", icon: UsersRound, group: "manage" },
+  { href: "/expenses", label: "expenses", icon: Receipt, group: "manage" },
+  { href: "/inventory", label: "inventory", icon: Package, group: "manage" },
+  { href: "/reports", label: "reports", icon: BarChart3, group: "system" },
+  { href: "/marketing", label: "marketing", icon: Megaphone, group: "system" },
+  { href: "/settings", label: "settings", icon: Settings, group: "system" },
+];
+
+export const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));

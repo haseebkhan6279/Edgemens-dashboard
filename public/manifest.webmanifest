@@ -1,0 +1,16 @@
+{
+  "name": "Cutting Shop – Salon Manager",
+  "short_name": "Cutting Shop",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f9fafb",
+  "theme_color": "#465fff",
+  "orientation": "portrait",
+  "shortcuts": [
+    { "name": "New Sale", "short_name": "POS", "url": "/pos", "icons": [{ "src": "/icons/icon.svg", "sizes": "any" }] },
+    { "name": "New Booking", "short_name": "Booking", "url": "/bookings?new=1", "icons": [{ "src": "/icons/icon.svg", "sizes": "any" }] }
+  ],
+  "icons": [
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
