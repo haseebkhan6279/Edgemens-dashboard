@@ -5,8 +5,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-/** True when the cloud keys are set; without them the app runs fully local (demo mode). */
-export const cloudEnabled = Boolean(url && key);
+/** True when the cloud keys are set (and NEXT_PUBLIC_CLOUD is not "off"); otherwise the app runs fully local (demo mode). */
+export const cloudEnabled = Boolean(url && key) && process.env.NEXT_PUBLIC_CLOUD !== "off";
 
 let client: SupabaseClient | null = null;
 export function supabase(): SupabaseClient {

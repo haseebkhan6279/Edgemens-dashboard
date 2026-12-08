@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Nastaliq_Urdu, Poppins } from "next/font/google";
+import { Noto_Nastaliq_Urdu, Outfit } from "next/font/google";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const poppins = Poppins({ variable: "--font-poppins", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+const latin = Outfit({ variable: "--font-latin", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 const nastaliq = Noto_Nastaliq_Urdu({ variable: "--font-nastaliq", subsets: ["arabic"], weight: ["400", "600", "700"] });
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ const boot = `try{var s=JSON.parse(localStorage.getItem('cutting-ui')||'{}').sta
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" dir="ltr" suppressHydrationWarning className={`${poppins.variable} ${nastaliq.variable} antialiased`}>
+    <html lang="en" dir="ltr" suppressHydrationWarning className={`${latin.variable} ${nastaliq.variable} antialiased`}>
       <head><script dangerouslySetInnerHTML={{ __html: boot }} /></head>
       <body className="min-h-dvh"><Providers>{children}</Providers></body>
     </html>

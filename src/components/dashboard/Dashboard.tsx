@@ -9,7 +9,16 @@ import {
 } from "@/lib/analytics";
 import { useDb } from "@/lib/api";
 import { todaySummary } from "@/lib/cash";
-import { Plus } from "lucide-react";
+import { BarChart3, CalendarDays, Plus, ReceiptText, Users } from "lucide-react";
+import { useSettings } from "@/lib/shop";
+import type { TKey } from "@/lib/i18n";
+
+const QUICK: { href: string; label: TKey; hint: TKey; icon: typeof Plus; tone: string }[] = [
+  { href: "/bookings", label: "bookings", hint: "qa_bookHint", icon: CalendarDays, tone: "bg-emerald-500" },
+  { href: "/customers", label: "customers", hint: "qa_custHint", icon: Users, tone: "bg-brand-500" },
+  { href: "/payments", label: "payments", hint: "qa_payHint", icon: ReceiptText, tone: "bg-amber-500" },
+  { href: "/reports", label: "reports", hint: "qa_repHint", icon: BarChart3, tone: "bg-violet-500" },
+];
 import { TodayPanel } from "./TodayPanel";
 import { formatDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -23,6 +32,7 @@ export function Dashboard() {
   const t = useT();
   const { data: db } = useDb();
   const now = useNow();
+  const shopName = useSettings((s) => s.shop.name);
   const [rangeKey, setRangeKey] = useState<RangeKey>("month");
   const [custom, setCustom] = useState<Range>();
 
@@ -51,15 +61,34 @@ export function Dashboard() {
 
   return (
     <div className="space-y-4 md:space-y-6">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold text-gray-900 md:text-2xl dark:text-white">{t("dashboard")}</h1>
-          <p className="num text-sm text-gray-500">{now ? formatDate(now) : <Skeleton className="mt-1 h-4 w-24" />}</p>
+      {/* Page header: faint grid + soft glow, date and shop chips, title. */}
+      <header className="hero-grid flex flex-wrap items-end justify-between gap-4 rounded-3xl border border-gray-200/80 bg-white p-5 shadow-soft md:p-7 dark:border-gray-800 dark:bg-gray-900">
+        <div className="min-w-0">
+          <div className="mb-3 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-300">
+              <span className="size-1.5 rounded-full bg-emerald-500" /><span className="num">{now ? formatDate(now) : "…"}</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-white/80 px-2.5 py-1 text-xs font-medium text-gray-600 dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-300">
+              <span className="size-1.5 rounded-full bg-brand-500" />{shopName}
+            </span>
+          </div>
+          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 md:text-3xl dark:text-white">{t("dashboard")}</h1>
+          <p className="mt-1 text-sm text-gray-500">{t("dashHint")}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <Link href="/pos" className="hidden min-h-11 items-center gap-2 rounded-xl bg-gray-900 px-4 text-sm font-semibold text-white transition hover:bg-gray-800 lg:inline-flex dark:bg-white dark:text-gray-900"><Plus className="size-4" />{t("newSale")}</Link>
-        </div>
-      </div>
+      </header>
+
+      {/* Quick actions: one colored icon square, a title and a short hint each. */}
+      <nav aria-label={t("quickActions")} className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+        {QUICK.map((q) => (
+          <Link key={q.href} href={q.href} className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:border-gray-300 md:p-4 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
+            <span className={`grid size-11 shrink-0 place-items-center rounded-xl text-white ${q.tone}`}><q.icon className="size-5" /></span>
+            <span className="min-w-0">
+              <span className="block truncate text-base font-semibold text-gray-900 dark:text-white">{t(q.label)}</span>
+              <span className="block truncate text-sm text-gray-500">{t(q.hint)}</span>
+            </span>
+          </Link>
+        ))}
+      </nav>
 
       <TodayPanel db={db} s={v?.today} />
 

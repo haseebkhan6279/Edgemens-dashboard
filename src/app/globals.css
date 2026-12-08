@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: var(--font-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-latin), ui-sans-serif, system-ui, sans-serif;
   --font-urdu: var(--font-nastaliq), serif;
 
   /* Readability for all users: the smallest text sizes are one step larger than Tailwind's defaults. */
@@ -47,8 +47,8 @@ html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 font-sans; }
 
 /* Urdu: Nastaliq needs generous line-height */
-html[lang="ur"] body { font-family: var(--font-urdu), var(--font-poppins), serif; line-height: 2; }
-html[lang="ur"] .num { font-family: var(--font-poppins), sans-serif; direction: ltr; unicode-bidi: isolate; }
+html[lang="ur"] body { font-family: var(--font-urdu), var(--font-latin), serif; line-height: 2; }
+html[lang="ur"] .num { font-family: var(--font-latin), sans-serif; direction: ltr; unicode-bidi: isolate; }
 
 :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
 
@@ -84,3 +84,20 @@ html[lang="ur"] .num { font-family: var(--font-poppins), sans-serif; direction: 
    or get clipped. Numbers (.num, Poppins) keep their compact spacing. */
 html[lang="ur"] :is(.text-xs, .text-sm, .text-base, .text-lg, .text-xl, .text-\[13px\], .text-\[15px\]):not(.num) { line-height: 1.9; }
 html[lang="ur"] .truncate:not(.num) { padding-block: 0.15em; }
+
+/* Premium page header: faint grid with a soft brand glow (light) / subtle lines (dark). */
+.hero-grid {
+  background-image:
+    radial-gradient(60% 120% at 85% 0%, rgb(70 95 255 / 0.10), transparent 60%),
+    radial-gradient(40% 100% at 60% 100%, rgb(16 185 129 / 0.08), transparent 60%),
+    linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+  background-size: auto, auto, 32px 32px, 32px 32px;
+}
+.dark .hero-grid {
+  background-image:
+    radial-gradient(60% 120% at 85% 0%, rgb(70 95 255 / 0.18), transparent 60%),
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-size: auto, 32px 32px, 32px 32px;
+}
