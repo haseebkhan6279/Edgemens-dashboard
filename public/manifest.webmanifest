@@ -4,7 +4,7 @@
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f9fafb",
-  "theme_color": "#0a8f66",
+  "theme_color": "#5b5bf0",
   "orientation": "portrait",
   "shortcuts": [
     { "name": "New Sale", "short_name": "POS", "url": "/pos", "icons": [{ "src": "/icons/icon.svg", "sizes": "any" }] },

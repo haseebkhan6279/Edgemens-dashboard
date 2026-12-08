@@ -14,10 +14,10 @@ import { useSettings } from "@/lib/shop";
 import type { TKey } from "@/lib/i18n";
 
 const QUICK: { href: string; label: TKey; hint: TKey; icon: typeof Plus; tone: string }[] = [
-  { href: "/bookings", label: "bookings", hint: "qa_bookHint", icon: CalendarDays, tone: "bg-brand-500" },
-  { href: "/customers", label: "customers", hint: "qa_custHint", icon: Users, tone: "bg-gold-500" },
-  { href: "/payments", label: "payments", hint: "qa_payHint", icon: ReceiptText, tone: "bg-sky-600" },
-  { href: "/reports", label: "reports", hint: "qa_repHint", icon: BarChart3, tone: "bg-violet-500" },
+  { href: "/bookings", label: "bookings", hint: "qa_bookHint", icon: CalendarDays, tone: "bg-emerald-500" },
+  { href: "/customers", label: "customers", hint: "qa_custHint", icon: Users, tone: "bg-brand-500" },
+  { href: "/payments", label: "payments", hint: "qa_payHint", icon: ReceiptText, tone: "bg-amber-500" },
+  { href: "/reports", label: "reports", hint: "qa_repHint", icon: BarChart3, tone: "bg-gray-900 dark:bg-gray-700" },
 ];
 import { TodayPanel } from "./TodayPanel";
 import { formatDate } from "@/lib/format";

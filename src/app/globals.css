@@ -13,24 +13,20 @@
   --text-sm--line-height: 1.3rem;
 
   /* TailAdmin-style brand scale */
-  --color-brand-25: #f2fbf7;
-  --color-brand-50: #e8f8f1;
-  --color-brand-100: #cdf0e0;
-  --color-brand-200: #9fe0c4;
-  --color-brand-300: #62c9a2;
-  --color-brand-400: #2fae82;
-  --color-brand-500: #0a8f66;
-  --color-brand-600: #077552;
-  --color-brand-700: #065e43;
-  --color-brand-800: #064b37;
-  --color-brand-900: #053d2e;
-  /* Gold accent (Emerald & Gold scheme) and the deep green of the sidebar. */
-  --color-gold-300: #f0d27a;
-  --color-gold-400: #e3b84a;
-  --color-gold-500: #c99a22;
-  --color-gold-600: #a67c12;
-  --color-forest-900: #0b1f1a;
-  --color-forest-950: #071511;
+  --color-brand-25: #f6f6ff;
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c7cbfe;
+  --color-brand-300: #a4a8fb;
+  --color-brand-400: #8184f6;
+  --color-brand-500: #5b5bf0;
+  --color-brand-600: #4a45dc;
+  --color-brand-700: #3d38b8;
+  --color-brand-800: #332f94;
+  --color-brand-900: #2b2a74;
+  /* Navy of the sidebar (Royal Indigo scheme). */
+  --color-navy-900: #0d1322;
+  --color-navy-950: #090e1a;
 
   --color-gray-25: #fcfcfd;
   --color-gray-50: #f9fafb;
@@ -47,7 +43,7 @@
   --color-gray-dark: #1a2231;
 
   --shadow-soft: 0 1px 3px 0 rgb(16 24 40 / 0.06), 0 8px 24px -6px rgb(16 24 40 / 0.08);
-  --shadow-lift: 0 12px 32px -8px rgb(10 143 102 / 0.35);
+  --shadow-lift: 0 12px 32px -8px rgb(91 91 240 / 0.35);
 }
 
 html { -webkit-tap-highlight-color: transparent; }
@@ -95,16 +91,16 @@ html[lang="ur"] .truncate:not(.num) { padding-block: 0.15em; }
 /* Premium page header: faint grid with a soft brand glow (light) / subtle lines (dark). */
 .hero-grid {
   background-image:
-    radial-gradient(60% 120% at 85% 0%, rgb(10 143 102 / 0.12), transparent 60%),
-    radial-gradient(40% 100% at 55% 100%, rgb(212 160 23 / 0.10), transparent 60%),
+    radial-gradient(60% 120% at 85% 0%, rgb(91 91 240 / 0.12), transparent 60%),
+    radial-gradient(40% 100% at 55% 100%, rgb(56 189 248 / 0.08), transparent 60%),
     linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
   background-size: auto, auto, 32px 32px, 32px 32px;
 }
 .dark .hero-grid {
   background-image:
-    radial-gradient(60% 120% at 85% 0%, rgb(10 143 102 / 0.22), transparent 60%),
-    radial-gradient(40% 100% at 55% 100%, rgb(212 160 23 / 0.10), transparent 60%),
+    radial-gradient(60% 120% at 85% 0%, rgb(91 91 240 / 0.22), transparent 60%),
+    radial-gradient(40% 100% at 55% 100%, rgb(56 189 248 / 0.08), transparent 60%),
     linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
   background-size: auto, auto, 32px 32px, 32px 32px;
