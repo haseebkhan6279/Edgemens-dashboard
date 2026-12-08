@@ -83,6 +83,17 @@ export async function resetDb() {
   cache = fresh; await idbSet(KEY, fresh);
   if (old) enqueue(diff(old, fresh));
 }
+/**
+ * Clears all day-to-day records (customers, sales, bookings, spending, …) for real use.
+ * Keeps the set-up lists: workers, services and products. Removed records are deleted in the cloud too.
+ */
+export async function startFresh(): Promise<Db> {
+  const old = cache ?? EMPTY;
+  const fresh: Db = { ...EMPTY, workers: old.workers, services: old.services, products: old.products };
+  cache = fresh; await idbSet(KEY, fresh);
+  enqueue(diff(old, fresh));
+  return fresh;
+}
 export async function restoreDb(db: Db) {
   const old = cache ?? EMPTY;
   cache = db; await idbSet(KEY, db);

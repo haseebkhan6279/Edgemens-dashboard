@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cloud, LogOut, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
+import { Cloud, LogOut, Sparkles, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -8,7 +8,7 @@ import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/
 import { PageHeader, Avatar } from "@/components/ui/PageHeader";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { readImage } from "@/components/pos/PaymentSheet";
-import { resetDb, restoreDb, uid, useDb } from "@/lib/api";
+import { resetDb, restoreDb, startFresh, uid, useDb } from "@/lib/api";
 import { exportExcel, type Report } from "@/lib/export";
 import { useT, type TKey } from "@/lib/i18n";
 import { useSettings, type AppUser, type ShopAccount, type ShopProfile } from "@/lib/shop";
@@ -276,6 +276,12 @@ function BackupTab() {
     toast.success(t("saved"));
   };
 
+  const fresh = async () => {
+    if (!(await confirmAsk({ title: t("askStartFresh"), body: t("startFreshHint"), yes: t("yesStartFresh"), danger: true }))) return;
+    qc.setQueryData(["db"], await startFresh());
+    toast.success(t("startedFresh"));
+  };
+
   const exportAll = () => {
     if (!db) return;
     const sheet = (title: string, rows: object[]): Report => {
@@ -289,6 +295,11 @@ function BackupTab() {
     <div className="max-w-2xl space-y-4">
     <CloudAccountCard />
     <Card className="space-y-4 p-5">
+      <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
+        <p className="text-base font-semibold text-gray-900 dark:text-white">{t("startFresh")}</p>
+        <p className="text-sm text-gray-600 dark:text-gray-300">{t("startFreshHint")}</p>
+        <Button className="min-h-12 w-full sm:w-auto" onClick={fresh} disabled={!db}><Sparkles className="size-4" />{t("startFresh")}</Button>
+      </div>
       <p className="text-sm text-gray-500">{t("backupHint")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Button className="min-h-12" onClick={download} disabled={!db}><Download className="size-4" />{t("downloadBackup")}</Button>
