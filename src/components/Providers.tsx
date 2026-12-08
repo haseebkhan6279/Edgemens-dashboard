@@ -6,7 +6,8 @@ import { useUi } from "@/store/ui";
 import { useSettings } from "@/lib/shop";
 import { useAuth } from "@/store/auth";
 import { ConfirmHost } from "@/components/ui/Confirm";
-import { flushOutbox } from "@/lib/api";
+import { flushOutbox, resetCache, syncNow } from "@/lib/api";
+import { startAccount, useAccount, watchSettings } from "@/lib/cloud";
 import { useOutbox } from "@/store/outbox";
 import { tEn } from "@/lib/i18n";
 
@@ -16,6 +17,20 @@ export function Providers({ children }: { children: ReactNode }) {
   const lang = useUi((s) => s.lang);
 
   useEffect(() => { useUi.persist.rehydrate(); useSettings.persist.rehydrate(); useAuth.persist.rehydrate(); }, []);
+  // Cloud: sign-in state, settings sync, and a gentle background sync (on open, every 20s, on focus, when back online).
+  useEffect(() => {
+    startAccount();
+    const unSettings = watchSettings();
+    let shop = useAccount.getState().shopId;
+    const unAccount = useAccount.subscribe((a) => {
+      if (a.shopId === shop) return;
+      shop = a.shopId; resetCache(); client.invalidateQueries({ queryKey: ["db"] });
+    });
+    const tick = () => { if (document.visibilityState === "visible") syncNow(client).catch(() => {}); };
+    const timer = setInterval(tick, 20000);
+    addEventListener("focus", tick); addEventListener("online", tick);
+    return () => { unSettings(); unAccount(); clearInterval(timer); removeEventListener("focus", tick); removeEventListener("online", tick); };
+  }, [client]);
   // Push sales queued while offline as soon as the connection is back (and once on start-up).
   useEffect(() => {
     const sync = async () => {

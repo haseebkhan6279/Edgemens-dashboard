@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
+import { Cloud, LogOut, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -14,6 +14,9 @@ import { useT, type TKey } from "@/lib/i18n";
 import { useSettings, type AppUser, type ShopAccount, type ShopProfile } from "@/lib/shop";
 import type { Db, Role } from "@/lib/types";
 import { useUi } from "@/store/ui";
+import { useAuth } from "@/store/auth";
+import { signOut, useAccount } from "@/lib/cloud";
+import { confirmAsk } from "@/components/ui/Confirm";
 
 type Tab = "shop" | "accounts" | "rules" | "receipt" | "users" | "backup";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -283,7 +286,9 @@ function BackupTab() {
   };
 
   return (
-    <Card className="max-w-2xl space-y-4 p-5">
+    <div className="max-w-2xl space-y-4">
+    <CloudAccountCard />
+    <Card className="space-y-4 p-5">
       <p className="text-sm text-gray-500">{t("backupHint")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Button className="min-h-12" onClick={download} disabled={!db}><Download className="size-4" />{t("downloadBackup")}</Button>
@@ -292,6 +297,30 @@ function BackupTab() {
         <Button variant="danger" className="min-h-12" onClick={reset}><RotateCcw className="size-4" />{t("resetDemo")}</Button>
       </div>
       <input ref={file} type="file" accept="application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ""; }} />
+    </Card>
+    </div>
+  );
+}
+
+/** Which cloud account this phone is signed in to, with a way to sign out. */
+function CloudAccountCard() {
+  const t = useT();
+  const email = useAccount((s) => s.email);
+  const status = useAccount((s) => s.status);
+  if (status === "off" || !email) return null;
+  const out = async () => {
+    if (!(await confirmAsk({ title: t("acc_askSignOut"), yes: t("acc_signOut") }))) return;
+    useAuth.getState().logout();
+    await signOut();
+  };
+  return (
+    <Card className="flex flex-wrap items-center gap-3 p-5">
+      <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10"><Cloud className="size-5" /></span>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm text-gray-500">{t("acc_signedInAs")}</p>
+        <p className="truncate text-base font-medium text-gray-900 dark:text-white" dir="ltr">{email}</p>
+      </div>
+      <Button variant="outline" className="min-h-12" onClick={out}><LogOut className="size-4" />{t("acc_signOut")}</Button>
     </Card>
   );
 }

@@ -10,7 +10,9 @@ import { HOME } from "@/lib/permissions";
 import { useSettings, type AppUser } from "@/lib/shop";
 import { useAuth } from "@/store/auth";
 import { useUi, useUiHydrated } from "@/store/ui";
-import { Languages } from "lucide-react";
+import { Languages, Loader2 } from "lucide-react";
+import { AccountScreen } from "./AccountScreen";
+import { useAccount } from "@/lib/cloud";
 
 export function LoginScreen() {
   const t = useT();
@@ -25,6 +27,7 @@ export function LoginScreen() {
   const uiReady = useUiHydrated();
   const langChosen = useUi((s) => s.langChosen);
   const chooseLang = useUi((s) => s.chooseLang);
+  const account = useAccount((s) => s.status);
 
   const press = (d: string) => {
     if (!sel) return;
@@ -52,6 +55,14 @@ export function LoginScreen() {
       </div>
     </main>
   );
+
+  // With the cloud on, the phone first signs in to the shop account (once); then staff pick name + PIN.
+  if (account === "loading") return (
+    <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-gray-50 text-gray-500 dark:bg-gray-950">
+      <Loader2 className="size-8 animate-spin" /><span className="text-base">{t("acc_connecting")}</span>
+    </main>
+  );
+  if (account === "signedOut" || account === "error") return <AccountScreen />;
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-gray-50 p-4 dark:bg-gray-950">

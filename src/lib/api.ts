@@ -1,7 +1,9 @@
 "use client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { allChanges, applyRows, diff, enqueue, flush, markPulled, pull, settingsChange, waitForShop } from "./cloud";
+import { cloudEnabled } from "./supabase";
 import { generateSeed } from "./mock/seed";
-import { idbDel, idbGet, idbSet } from "./idb";
+import { idbGet, idbSet } from "./idb";
 import { useOutbox } from "@/store/outbox";
 import type { CashClosing, Expense, Product, RecurringExpense, StockMove, Advance, Leave, Payout, Worker, Booking, Customer, Db, PaymentMethod, Sale, SalePayment, Service, VerificationStatus, Coupon, Campaign } from "./types";
 import { providers } from "./payments/provider";
@@ -9,8 +11,8 @@ import { SHOP } from "./shop";
 import { ymd } from "./workers";
 
 /**
- * Data access layer. Today it serves seeded demo data from memory;
- * swap these functions for Supabase queries (see supabase/schema.sql) without touching the UI.
+ * Data access layer. The phone is the first place data is saved (IndexedDB, works offline);
+ * with Supabase keys set, every change is also queued and synced to the cloud (see cloud.ts).
  */
 let cache: Db | null = null;
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -30,18 +32,62 @@ function migrate(db: Db): Db {
   return { ...db, v: 2, bookings: db.bookings.map((b) => (b.status === "completed" && !b.saleId ? { ...b, saleId: "legacy" } : b)) };
 }
 
+const EMPTY: Db = { v: 2, customers: [], workers: [], services: [], bookings: [], sales: [], expenses: [], products: [], attendance: [], leaves: [], advances: [], payouts: [], recurring: [], stockMoves: [], cashClosings: [], coupons: [], campaigns: [] };
+
 export async function fetchDb(): Promise<Db> {
-  await delay(300); // show off skeletons; remove with a real backend
   if (!cache) {
     const saved = await idbGet<Db>(KEY).catch(() => undefined);
-    cache = saved && saved.coupons ? migrate(saved) : generateSeed(new Date());
-    if (!saved) persistDb(cache);
+    cache = saved && saved.coupons ? migrate(saved) : cloudEnabled ? EMPTY : generateSeed(new Date());
+    if (!saved && !cloudEnabled) persistDb(cache);
+    if (cloudEnabled) await syncFromCloud(saved ? undefined : generateSeed(new Date())).catch(() => {});
   }
   return cache;
 }
 
-export async function resetDb() { cache = null; await idbDel(KEY); }
-export async function restoreDb(db: Db) { cache = db; await idbSet(KEY, db); }
+/**
+ * Sends this phone's queued changes, then pulls what other phones changed.
+ * A brand-new shop receives this phone's data (or the demo data on a fresh phone) as its starting point.
+ */
+async function syncFromCloud(starter?: Db): Promise<boolean> {
+  const shopId = await waitForShop();
+  if (!shopId || !navigator.onLine) return false;
+  await flush();
+  const { rows, first, freshPhone } = await pull(shopId);
+  const before = cache!;
+  if (first && rows.length === 0) {
+    // Only a phone that never synced before hands its data to the new shop; data left over from
+    // another shop's account on this phone is never copied across.
+    cache = freshPhone ? (starter && before === EMPTY ? starter : before) : EMPTY;
+    enqueue(freshPhone ? [...allChanges(cache), settingsChange()] : []);
+    await flush();
+  } else {
+    cache = applyRows(first ? EMPTY : before, rows);
+  }
+  await markPulled(shopId, rows);
+  if (cache !== before) persistDb(cache!);
+  return cache !== before;
+}
+
+/** Forgets the loaded data so the next read loads the signed-in shop's data. */
+export function resetCache() { cache = null; }
+
+/** Background sync: pushes and pulls, then refreshes the screens if anything arrived. */
+export async function syncNow(qc: QueryClient) {
+  if (!cloudEnabled || !cache) return;
+  if (await syncFromCloud()) qc.setQueryData(["db"], cache);
+}
+
+/** Starts over with fresh demo data (on the cloud too: old records are removed, new ones added). */
+export async function resetDb() {
+  const old = cache, fresh = generateSeed(new Date());
+  cache = fresh; await idbSet(KEY, fresh);
+  if (old) enqueue(diff(old, fresh));
+}
+export async function restoreDb(db: Db) {
+  const old = cache ?? EMPTY;
+  cache = db; await idbSet(KEY, db);
+  enqueue(diff(old, db));
+}
 
 export function useDb() {
   return useQuery({ queryKey: ["db"], queryFn: fetchDb, staleTime: Infinity });
@@ -69,6 +115,7 @@ export function useMutations() {
     cache = fn(cur);
     qc.setQueryData(["db"], cache);
     persistDb(cache);
+    enqueue(diff(cur, cache));
   };
   const upsert = <T extends { id: string }>(list: T[], item: T) =>
     list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
@@ -183,11 +230,11 @@ export function useMutations() {
   };
 }
 
-/** Pushes queued offline sales. Demo backend: simulated round-trip. Real backend: upsert on sales.client_id. */
+/** Pushes sales made while offline. Without cloud keys the round-trip is simulated. */
 export async function flushOutbox(): Promise<number> {
   const ids = useOutbox.getState().pending;
   if (!ids.length) return 0;
-  await delay(800);
+  if (cloudEnabled) await flush(); else await delay(800);
   useOutbox.getState().clear(ids);
   return ids.length;
 }

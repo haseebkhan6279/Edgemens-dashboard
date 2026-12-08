@@ -9,6 +9,7 @@ import { useT } from "@/lib/i18n";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Card";
 import { useUi } from "@/store/ui";
+import { useAccount } from "@/lib/cloud";
 import { BottomNav } from "./BottomNav";
 import { Header } from "./Header";
 import { Sidebar } from "./Sidebar";
@@ -22,8 +23,10 @@ function PageTransition({ children }: { children: ReactNode }) {
   const t = useT();
   const hydrated = useAuthHydrated();
   const user = useCurrentUser();
-  useEffect(() => { if (hydrated && !user) router.replace("/login"); }, [hydrated, user, router]);
-  if (!hydrated || !user) return <main className={mainCls}><Skeleton className="h-40 w-full rounded-2xl" /></main>;
+  const account = useAccount((s) => s.status);
+  const signedOut = account === "signedOut" || account === "error";
+  useEffect(() => { if (hydrated && (!user || signedOut)) router.replace("/login"); }, [hydrated, user, signedOut, router]);
+  if (!hydrated || !user || signedOut || account === "loading") return <main className={mainCls}><Skeleton className="h-40 w-full rounded-2xl" /></main>;
   if (!canAccess(user.role, path)) return <main className={mainCls}><EmptyState title={t("noAccess")} /></main>;
   return (
     <motion.main key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }} className={mainCls}>
