@@ -184,7 +184,7 @@ export function PosPage() {
         {discountRs > 0 && <div className="num flex justify-between text-sm text-emerald-600"><span>{t("discount")}</span><span>- {formatPKR(discountRs)}</span></div>}
         {tax > 0 && <div className="num flex justify-between text-sm text-gray-500"><span>{t("tax")} {SHOP.taxPct}%</span><span>+ {formatPKR(tax)}</span></div>}
         <div className="num flex justify-between text-lg font-bold text-gray-900 dark:text-white"><span>{t("payable")}</span><span>{formatPKR(payable)}</span></div>
-        <Button className="min-h-12 w-full text-base" disabled={!lines.length || discountTooHigh} onClick={openPay}>{t("charge")} {formatPKR(payable)}</Button>
+        <Button className="min-h-11 w-full text-sm" disabled={!lines.length || discountTooHigh} onClick={openPay}>{t("charge")} {formatPKR(payable)}</Button>
       </div>
     </div>
   );
@@ -253,9 +253,9 @@ export function PosPage() {
           <Input autoFocus type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search")} className="ps-9" />
         </div>
         <ul className="max-h-[55dvh] space-y-1 overflow-y-auto">
-          <li><button type="button" onClick={() => { setCustomerId(undefined); setSheet(null); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 hover:bg-gray-50 dark:hover:bg-white/5"><UserRound className="size-5 text-gray-400" />{t("walkInCustomer")}</button></li>
+          <li><button type="button" onClick={() => { setCustomerId(undefined); setSheet(null); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 hover:bg-gray-50 dark:hover:bg-white/5"><UserRound className="size-5 text-gray-400" />{t("walkInCustomer")}</button></li>
           {db.customers.filter((c) => matchesSearch(c, q)).slice(0, 40).map((c) => (
-            <li key={c.id}><button type="button" onClick={() => { setCustomerId(c.id); setSheet(null); }} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-2 text-start hover:bg-gray-50 dark:hover:bg-white/5">
+            <li key={c.id}><button type="button" onClick={() => { setCustomerId(c.id); setSheet(null); }} className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 text-start hover:bg-gray-50 dark:hover:bg-white/5">
               <Avatar name={c.name} size={32} /><span className="flex-1"><span className="block text-sm font-medium">{c.name}</span><span className="num block text-xs text-gray-500">{c.phone}</span></span>
             </button></li>
           ))}
@@ -291,7 +291,7 @@ function Tile({ title, price, sub, onClick, qty, disabled, icon }: { title: stri
       className={`relative flex min-h-[104px] flex-col justify-between rounded-2xl border p-3 text-start transition disabled:opacity-40 ${qty ? "border-brand-500 bg-brand-50 ring-2 ring-brand-500/20 dark:bg-brand-500/10" : "border-gray-200 bg-white hover:border-gray-300 dark:border-gray-800 dark:bg-gray-900"}`}>
       {qty ? <span className="num absolute end-2 top-2 grid size-6 place-items-center rounded-full bg-brand-500 text-xs font-bold text-white">{qty}</span> : icon && <span className="absolute end-2 top-2 text-gray-400">{icon}</span>}
       <span className="pe-6 text-sm font-medium text-gray-900 dark:text-white">{title}</span>
-      <span><span className="num block text-base font-bold text-gray-900 dark:text-white">{formatPKR(price)}</span><span className="num block text-xs text-gray-500">{sub}</span></span>
+      <span><span className="num block text-sm font-bold text-gray-900 dark:text-white">{formatPKR(price)}</span><span className="num block text-xs text-gray-500">{sub}</span></span>
     </motion.button>
   );
 }

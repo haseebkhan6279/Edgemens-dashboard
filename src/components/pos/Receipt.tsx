@@ -15,7 +15,7 @@ export const ReceiptView = forwardRef<HTMLDivElement, { sale: Sale; customer?: C
     <div ref={ref} dir="ltr" className="print-area mx-auto w-full max-w-[320px] rounded-xl bg-white p-5 font-mono text-[12px] leading-relaxed text-gray-900 shadow-soft" style={{ fontFamily: "ui-monospace, Menlo, Consolas, monospace" }}>
       <div className="text-center">
         {SHOP.logoUrl && <img src={SHOP.logoUrl} alt="" className="mx-auto mb-1 size-12 rounded-lg object-cover" />}
-        <p className="text-base font-bold tracking-wide">{SHOP.logoUrl ? "" : "✂ "}{SHOP.name}</p>
+        <p className="text-sm font-bold tracking-wide">{SHOP.logoUrl ? "" : "✂ "}{SHOP.name}</p>
         {SHOP.receiptShowAddress && <p className="text-[11px] text-gray-600">{SHOP.address}</p>}
         <p className="text-[11px] text-gray-600">{SHOP.phone}</p>
       </div>

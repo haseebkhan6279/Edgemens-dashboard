@@ -65,9 +65,9 @@ export function TodayPanel({ db, s }: { db?: Db; s?: Summary }) {
       )}
 
       <div className="grid grid-cols-3 gap-2 border-t border-gray-100 p-3 dark:border-gray-800">
-        <Link href="/pos" className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gray-900 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-white dark:text-gray-900"><Plus className="size-4" />{t("addSale")}</Link>
-        <button type="button" onClick={() => setQuick(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 transition active:scale-[0.98] dark:border-gray-700 dark:text-white"><Zap className="size-4" />{t("quickSale")}</button>
-        <button type="button" onClick={() => setExpense(true)} className="flex min-h-12 items-center justify-center gap-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 transition active:scale-[0.98] dark:border-gray-700 dark:text-white"><Minus className="size-4" />{t("addExpenseShort")}</button>
+        <Link href="/pos" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gray-900 text-sm font-semibold text-white transition active:scale-[0.98] dark:bg-white dark:text-gray-900"><Plus className="size-4" />{t("addSale")}</Link>
+        <button type="button" onClick={() => setQuick(true)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 transition active:scale-[0.98] dark:border-gray-700 dark:text-white"><Zap className="size-4" />{t("quickSale")}</button>
+        <button type="button" onClick={() => setExpense(true)} className="flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 text-sm font-semibold text-gray-900 transition active:scale-[0.98] dark:border-gray-700 dark:text-white"><Minus className="size-4" />{t("addExpenseShort")}</button>
       </div>
       <QuickSaleSheet open={quick} onOpenChange={setQuick} />
       <ExpenseForm open={expense} onOpenChange={setExpense} />

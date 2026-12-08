@@ -73,7 +73,7 @@ export function InventoryPage() {
                       <p className="truncate font-medium text-gray-900 dark:text-white">{p.name}</p>
                       <p className="num text-xs text-gray-500">{p.sku} · {t("purchasePrice")} {formatPKR(p.purchasePrice)}{p.salePrice ? ` · ${t("salePrice")} ${formatPKR(p.salePrice)}` : ` · ${t("internalUse")}`}</p>
                     </div>
-                    <button type="button" aria-label={`${t("editProduct")} ${p.name}`} onClick={() => setForm({ open: true, product: p })} className="flex min-h-12 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"><Pencil className="size-5" /><span>{t("edit")}</span></button>
+                    <button type="button" aria-label={`${t("editProduct")} ${p.name}`} onClick={() => setForm({ open: true, product: p })} className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"><Pencil className="size-5" /><span>{t("edit")}</span></button>
                   </div>
                   <div className="mt-3">
                     <div className="flex items-baseline justify-between text-sm">

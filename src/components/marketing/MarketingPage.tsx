@@ -146,7 +146,7 @@ function CampaignForm({ db, now, onDone }: { db: Db; now: Date; onDone: (id: str
           {fillTemplate(message, { name: sample.name, shop: SHOP.name, code, points: sample.loyaltyPoints })}
         </div>
       )}
-      <Button className="min-h-12 w-full" disabled={!counts[segment] || !message.trim()} onClick={save}>
+      <Button className="min-h-11 w-full" disabled={!counts[segment] || !message.trim()} onClick={save}>
         <Send className="size-4" />{t("newCampaign")} · <span className="num">{counts[segment]}</span> {t("recipients")}
       </Button>
     </div>
@@ -166,8 +166,8 @@ function Sender({ db, campaign }: { db: Db; campaign: Campaign }) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2">
-        <Button className="min-h-12" disabled={!pending.length} onClick={() => send(pending[0])}><Send className="size-4" />{t("sendNext")}{pending[0] ? ` · ${pending[0].name.split(" ")[0]}` : ""}</Button>
-        <Button variant="outline" className="min-h-12" onClick={() => { navigator.clipboard?.writeText(people.map(phoneOf).join("\n")); toast.success(t("copied")); }}><Copy className="size-4" />{t("copyNumbers")}</Button>
+        <Button className="min-h-11" disabled={!pending.length} onClick={() => send(pending[0])}><Send className="size-4" />{t("sendNext")}{pending[0] ? ` · ${pending[0].name.split(" ")[0]}` : ""}</Button>
+        <Button variant="outline" className="min-h-11" onClick={() => { navigator.clipboard?.writeText(people.map(phoneOf).join("\n")); toast.success(t("copied")); }}><Copy className="size-4" />{t("copyNumbers")}</Button>
       </div>
       <p className="num text-sm text-gray-500">{t("sent")} {campaign.sentTo.length}/{people.length}</p>
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -294,8 +294,8 @@ function RedeemForm({ customer, now, onDone }: { customer: Customer; now: Date; 
         <Input type="number" min={50} step={50} max={customer.loyaltyPoints} className="num" value={pts} onChange={(e) => setPts(Math.floor(+e.target.value || 0))} />
       </Field>
       <div className="grid grid-cols-2 gap-2">
-        <Button variant="outline" className="min-h-12" disabled={!ok} onClick={() => go(false)}>{t("redeem")} · {formatPKR(pts)}</Button>
-        <Button className="min-h-12" disabled={!ok} onClick={() => go(true)}><MessageCircle className="size-4" />{t("send")}</Button>
+        <Button variant="outline" className="min-h-11" disabled={!ok} onClick={() => go(false)}>{t("redeem")} · {formatPKR(pts)}</Button>
+        <Button className="min-h-11" disabled={!ok} onClick={() => go(true)}><MessageCircle className="size-4" />{t("send")}</Button>
       </div>
     </div>
   );
@@ -373,7 +373,7 @@ function CouponForm({ coupon, taken, onDone }: { coupon: Coupon; taken: string[]
         <Field label={t("expires")}><Input type="date" value={d.expiresAt?.slice(0, 10) ?? ""} onChange={(e) => setD({ ...d, expiresAt: e.target.value ? new Date(`${e.target.value}T23:59:59`).toISOString() : undefined })} /></Field>
         <Field label={t("maxUses")}><Input type="number" min={0} className="num" value={d.maxUses ?? ""} onChange={(e) => setD({ ...d, maxUses: +e.target.value || undefined })} /></Field>
       </div>
-      <Button className="min-h-12 w-full" disabled={!valid} onClick={() => { saveCoupon(d); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
+      <Button className="min-h-11 w-full" disabled={!valid} onClick={() => { saveCoupon(d); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
     </div>
   );
 }

@@ -66,7 +66,7 @@ export function CashClosingPanel({ db, now }: { db: Db; now: Date }) {
           <Line l={t("cashRecoveries")} v={flow.recoveries} sign="+" />
           <Line l={t("cashExpenses")} v={flow.expenses} sign="−" />
           <Line l={t("cashPayouts")} v={flow.payouts + flow.advances} sign="−" />
-          <div className="flex justify-between pt-3 text-base font-bold"><dt>{t("expectedCash")}</dt><dd className="num">{formatPKR(expected)}</dd></div>
+          <div className="flex justify-between pt-3 text-sm font-bold"><dt>{t("expectedCash")}</dt><dd className="num">{formatPKR(expected)}</dd></div>
         </dl>
         {existing && <p className="mt-3 flex items-center gap-2 rounded-xl bg-gray-50 p-3 text-xs text-gray-500 dark:bg-gray-800/60"><Lock className="size-4" />{t("closedOn")}: {formatPKR(existing.counted)} ({t("difference")} {formatPKR(existing.counted - existing.expected)})</p>}
       </Card>
@@ -98,8 +98,8 @@ export function CashClosingPanel({ db, now }: { db: Db; now: Date }) {
         )}
         <div className="mt-3"><Field label={t("note")}><Input value={note} onChange={(e) => setNote(e.target.value)} placeholder={diff < 0 ? "Reason for shortage" : ""} /></Field></div>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          <Button variant="outline" className="min-h-12" disabled={!touched} onClick={() => close()}><Lock className="size-4" />{t("closeDay")}</Button>
-          <Button className="min-h-12" disabled={!touched} onClick={() => close(true)}><MessageCircle className="size-4" />{t("closeAndSend")}</Button>
+          <Button variant="outline" className="min-h-11" disabled={!touched} onClick={() => close()}><Lock className="size-4" />{t("closeDay")}</Button>
+          <Button className="min-h-11" disabled={!touched} onClick={() => close(true)}><MessageCircle className="size-4" />{t("closeAndSend")}</Button>
         </div>
       </Card>
     </div>

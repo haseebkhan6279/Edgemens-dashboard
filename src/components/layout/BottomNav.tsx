@@ -19,7 +19,7 @@ const ALL_TABS: { href: string; label: TKey; icon: typeof Home }[] = [
   { href: "/payments", label: "payments", icon: Wallet },
 ];
 
-const fabCls = "fixed end-4 bottom-[84px] z-40 flex min-h-14 items-center gap-2 rounded-full bg-gray-900 ps-5 pe-6 text-base font-semibold text-white shadow-lift lg:hidden dark:bg-white dark:text-gray-900";
+const fabCls = "fixed end-4 bottom-[84px] z-40 flex min-h-14 items-center gap-2 rounded-full bg-gray-900 ps-5 pe-6 text-sm font-semibold text-white shadow-lift lg:hidden dark:bg-white dark:text-gray-900";
 
 export function BottomNav() {
   const path = usePathname();

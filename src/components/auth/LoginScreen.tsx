@@ -59,7 +59,7 @@ export function LoginScreen() {
   // With the cloud on, the phone first signs in to the shop account (once); then staff pick name + PIN.
   if (account === "loading") return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-gray-50 text-gray-500 dark:bg-gray-950">
-      <Loader2 className="size-8 animate-spin" /><span className="text-base">{t("acc_connecting")}</span>
+      <Loader2 className="size-8 animate-spin" /><span className="text-sm">{t("acc_connecting")}</span>
     </main>
   );
   if (account === "signedOut" || account === "error") return <AccountScreen />;

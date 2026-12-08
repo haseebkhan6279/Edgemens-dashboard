@@ -14,9 +14,9 @@ import { useSettings } from "@/lib/shop";
 import type { TKey } from "@/lib/i18n";
 
 const QUICK: { href: string; label: TKey; hint: TKey; icon: typeof Plus; tone: string }[] = [
-  { href: "/bookings", label: "bookings", hint: "qa_bookHint", icon: CalendarDays, tone: "bg-emerald-500" },
-  { href: "/customers", label: "customers", hint: "qa_custHint", icon: Users, tone: "bg-brand-500" },
-  { href: "/payments", label: "payments", hint: "qa_payHint", icon: ReceiptText, tone: "bg-amber-500" },
+  { href: "/bookings", label: "bookings", hint: "qa_bookHint", icon: CalendarDays, tone: "bg-brand-500" },
+  { href: "/customers", label: "customers", hint: "qa_custHint", icon: Users, tone: "bg-gold-500" },
+  { href: "/payments", label: "payments", hint: "qa_payHint", icon: ReceiptText, tone: "bg-sky-600" },
   { href: "/reports", label: "reports", hint: "qa_repHint", icon: BarChart3, tone: "bg-violet-500" },
 ];
 import { TodayPanel } from "./TodayPanel";
@@ -72,7 +72,7 @@ export function Dashboard() {
               <span className="size-1.5 rounded-full bg-brand-500" />{shopName}
             </span>
           </div>
-          <h1 className="text-2xl font-semibold tracking-tight text-gray-900 md:text-3xl dark:text-white">{t("dashboard")}</h1>
+          <h1 className="text-xl font-semibold tracking-tight text-gray-900 md:text-2xl dark:text-white">{t("dashboard")}</h1>
           <p className="mt-1 text-sm text-gray-500">{t("dashHint")}</p>
         </div>
       </header>
@@ -83,8 +83,8 @@ export function Dashboard() {
           <Link key={q.href} href={q.href} className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-gray-200/80 bg-white p-3 shadow-soft transition hover:-translate-y-0.5 hover:border-gray-300 md:p-4 dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700">
             <span className={`grid size-11 shrink-0 place-items-center rounded-xl text-white ${q.tone}`}><q.icon className="size-5" /></span>
             <span className="min-w-0">
-              <span className="block truncate text-base font-semibold text-gray-900 dark:text-white">{t(q.label)}</span>
-              <span className="block truncate text-sm text-gray-500">{t(q.hint)}</span>
+              <span className="block truncate text-sm font-semibold text-gray-900 dark:text-white">{t(q.label)}</span>
+              <span className="block truncate text-xs text-gray-500">{t(q.hint)}</span>
             </span>
           </Link>
         ))}

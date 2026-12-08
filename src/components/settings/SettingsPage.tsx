@@ -52,7 +52,7 @@ function useShopDraft() {
 
 function SaveBar({ onSave }: { onSave: () => void }) {
   const t = useT();
-  return <div className="flex justify-end pt-2"><Button className="min-h-12 w-full sm:w-auto" onClick={onSave}>{t("save")}</Button></div>;
+  return <div className="flex justify-end pt-2"><Button className="min-h-11 w-full sm:w-auto" onClick={onSave}>{t("save")}</Button></div>;
 }
 
 function ShopTab() {
@@ -238,7 +238,7 @@ function UserForm({ user, workers, onDone }: { user: AppUser; workers: Db["worke
         <input type="checkbox" className="size-5 accent-brand-500" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} />{t("active")}
       </label>
       {lastOwner && <p className="text-sm text-red-600">At least one active owner is required.</p>}
-      <Button className="min-h-12 w-full" disabled={!valid} onClick={() => { saveUser({ ...d, name: d.name.trim(), workerId: d.role === "worker" ? d.workerId : undefined }); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
+      <Button className="min-h-11 w-full" disabled={!valid} onClick={() => { saveUser({ ...d, name: d.name.trim(), workerId: d.role === "worker" ? d.workerId : undefined }); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
     </div>
   );
 }
@@ -296,16 +296,16 @@ function BackupTab() {
     <CloudAccountCard />
     <Card className="space-y-4 p-5">
       <div className="space-y-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/50 dark:bg-amber-950/30">
-        <p className="text-base font-semibold text-gray-900 dark:text-white">{t("startFresh")}</p>
+        <p className="text-sm font-semibold text-gray-900 dark:text-white">{t("startFresh")}</p>
         <p className="text-sm text-gray-600 dark:text-gray-300">{t("startFreshHint")}</p>
-        <Button className="min-h-12 w-full sm:w-auto" onClick={fresh} disabled={!db}><Sparkles className="size-4" />{t("startFresh")}</Button>
+        <Button className="min-h-11 w-full sm:w-auto" onClick={fresh} disabled={!db}><Sparkles className="size-4" />{t("startFresh")}</Button>
       </div>
       <p className="text-sm text-gray-500">{t("backupHint")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button className="min-h-12" onClick={download} disabled={!db}><Download className="size-4" />{t("downloadBackup")}</Button>
-        <Button variant="outline" className="min-h-12" onClick={() => file.current?.click()}><Upload className="size-4" />{t("restoreBackup")}</Button>
-        <Button variant="outline" className="min-h-12" onClick={exportAll} disabled={!db}><Download className="size-4" />{t("exportExcel")}</Button>
-        <Button variant="danger" className="min-h-12" onClick={reset}><RotateCcw className="size-4" />{t("resetDemo")}</Button>
+        <Button className="min-h-11" onClick={download} disabled={!db}><Download className="size-4" />{t("downloadBackup")}</Button>
+        <Button variant="outline" className="min-h-11" onClick={() => file.current?.click()}><Upload className="size-4" />{t("restoreBackup")}</Button>
+        <Button variant="outline" className="min-h-11" onClick={exportAll} disabled={!db}><Download className="size-4" />{t("exportExcel")}</Button>
+        <Button variant="danger" className="min-h-11" onClick={reset}><RotateCcw className="size-4" />{t("resetDemo")}</Button>
       </div>
       <input ref={file} type="file" accept="application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ""; }} />
     </Card>
@@ -329,9 +329,9 @@ function CloudAccountCard() {
       <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10"><Cloud className="size-5" /></span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-gray-500">{t("acc_signedInAs")}</p>
-        <p className="truncate text-base font-medium text-gray-900 dark:text-white" dir="ltr">{email}</p>
+        <p className="truncate text-sm font-medium text-gray-900 dark:text-white" dir="ltr">{email}</p>
       </div>
-      <Button variant="outline" className="min-h-12" onClick={out}><LogOut className="size-4" />{t("acc_signOut")}</Button>
+      <Button variant="outline" className="min-h-11" onClick={out}><LogOut className="size-4" />{t("acc_signOut")}</Button>
     </Card>
   );
 }

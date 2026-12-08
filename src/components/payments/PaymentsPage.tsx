@@ -58,7 +58,7 @@ export function PaymentsPage() {
         { value: "payUs", label: t("payUs"), icon: QrCode },
       ]} />
       {pending > 0 && tab !== "verification" && (
-        <button type="button" onClick={() => setTab("verification")} className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 text-start text-base font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+        <button type="button" onClick={() => setTab("verification")} className="flex min-h-11 w-full items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 text-start text-sm font-medium text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
           <ShieldCheck className="size-5 shrink-0" /><span className="flex-1">{t("verification")} ({pending})</span><ChevronRight aria-hidden className="size-5 shrink-0 rtl:rotate-180" />
         </button>
       )}

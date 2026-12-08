@@ -34,7 +34,7 @@ export function PaymentRowEditor({ row, onChange, onRemove }: { row: PayRow; onC
       </div>
       <div className="flex items-end gap-2">
         <div className="flex-1"><Field label={`${t("amount")} (Rs)`}><Input type="number" inputMode="numeric" min={0} value={row.amount || ""} onChange={(e) => onChange({ ...row, amount: Math.max(0, Math.round(+e.target.value)) })} className="num text-lg font-semibold" /></Field></div>
-        {onRemove && <button type="button" aria-label="Remove" onClick={onRemove} className="flex min-h-12 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><Trash2 className="size-5" /><span>{t("remove")}</span></button>}
+        {onRemove && <button type="button" aria-label="Remove" onClick={onRemove} className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><Trash2 className="size-5" /><span>{t("remove")}</span></button>}
       </div>
       {needsTid && (
         <div className="grid gap-3 sm:grid-cols-2">

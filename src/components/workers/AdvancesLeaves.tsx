@@ -58,7 +58,7 @@ export function AdvancesLeaves({ db, now }: { db: Db; now: Date }) {
               <li key={l.id} className="flex items-center gap-3 py-3">
                 <Avatar name={w(l.workerId).name} color={w(l.workerId).color} size={36} />
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-gray-900 dark:text-white">{w(l.workerId).name} · <span className="text-gray-500">{t(l.type as TKey)}</span></p><p className="num truncate text-xs text-gray-500">{formatDate(l.from)}{l.to !== l.from ? ` – ${formatDate(l.to)}` : ""}{l.reason ? ` · ${l.reason}` : ""}</p></div>
-                <button type="button" aria-label={t("delete")} onClick={async () => { if (!(await confirmAsk({ title: t("askDeleteLeave"), yes: t("yesDelete") }))) return; deleteLeave(l.id); toast(t("deleted"), { action: { label: t("undo"), onClick: () => addLeave(l) } }); }} className="flex min-h-12 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-gray-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><Trash2 className="size-5" />{t("delete")}</button>
+                <button type="button" aria-label={t("delete")} onClick={async () => { if (!(await confirmAsk({ title: t("askDeleteLeave"), yes: t("yesDelete") }))) return; deleteLeave(l.id); toast(t("deleted"), { action: { label: t("undo"), onClick: () => addLeave(l) } }); }} className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-gray-500 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><Trash2 className="size-5" />{t("delete")}</button>
               </li>
             ))}
           </ul>

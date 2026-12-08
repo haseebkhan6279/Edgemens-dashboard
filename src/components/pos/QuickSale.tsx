@@ -74,7 +74,7 @@ export function QuickSaleSheet({ open, onOpenChange }: { open: boolean; onOpenCh
           <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
             {workers.map((w) => (
               <button key={w.id} type="button" aria-pressed={workerId === w.id} onClick={() => setWorkerId(w.id)}
-                className={`flex min-h-12 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${workerId === w.id ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-200" : "border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200"}`}>
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${workerId === w.id ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-200" : "border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200"}`}>
                 <Avatar name={w.name} color={w.color} size={28} />{w.name.split(" ").slice(-1)[0]}
               </button>
             ))}
@@ -88,7 +88,7 @@ export function QuickSaleSheet({ open, onOpenChange }: { open: boolean; onOpenCh
             </button>
           ))}
         </div>
-        <Button className="min-h-14 w-full text-base" disabled={!value || !workerId} onClick={save}>
+        <Button className="min-h-14 w-full text-sm" disabled={!value || !workerId} onClick={save}>
           {t("save")} · {formatPKR(value)}
         </Button>
       </div>

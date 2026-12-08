@@ -89,7 +89,7 @@ export function CustomersPage() {
               <li key={r.id}>
                 <SwipeCard onClick={() => open(r)} actions={[
                   { label: t("call"), icon: <Phone className="size-5" />, className: "bg-gray-700", onClick: () => (window.location.href = `tel:${r.phone.replace(/\D/g, "")}`) },
-                  { label: "WhatsApp", icon: <span className="text-base">💬</span>, className: "bg-emerald-500", onClick: () => window.open(waLink(r.whatsapp), "_blank") },
+                  { label: "WhatsApp", icon: <span className="text-sm">💬</span>, className: "bg-emerald-500", onClick: () => window.open(waLink(r.whatsapp), "_blank") },
                   { label: t("editCustomer").split(" ")[0], icon: <Pencil className="size-5" />, className: "bg-brand-500", onClick: () => { setEditing(r); setFormOpen(true); } },
                 ]}>
                   <div className="flex items-center gap-3">

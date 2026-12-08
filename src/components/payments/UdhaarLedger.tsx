@@ -79,7 +79,7 @@ export function UdhaarLedger({ db }: { db: Db }) {
             <p className="num text-sm text-gray-500">{t("balance")}: <span className="font-semibold text-rose-600">{formatPKR(target.balance)}</span></p>
             <PaymentRowEditor row={row} onChange={setRow} />
             {row.amount > target.balance && <p className="text-xs text-amber-600">{t("overpaid")} → {formatPKR(target.balance)}</p>}
-            <Button className="min-h-12 w-full" disabled={invalid} onClick={save}>{t("save")}</Button>
+            <Button className="min-h-11 w-full" disabled={invalid} onClick={save}>{t("save")}</Button>
           </div>
         )}
       </BottomSheet>

@@ -27,7 +27,7 @@ export function ConfirmHost() {
         <div className="space-y-5">
           <div className="flex items-start gap-3">
             <span className={`grid size-12 shrink-0 place-items-center rounded-full ${ask.danger === false ? "bg-brand-50 text-brand-600" : "bg-rose-50 text-rose-600 dark:bg-rose-500/10"}`}><AlertTriangle className="size-6" /></span>
-            <p className="pt-1 text-base text-gray-700 dark:text-gray-200">{ask.body ?? t("cantUndoHint")}</p>
+            <p className="pt-1 text-sm text-gray-700 dark:text-gray-200">{ask.body ?? t("cantUndoHint")}</p>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Button variant="outline" className="min-h-14" onClick={() => done(false)}>{t("noKeep")}</Button>

@@ -32,7 +32,7 @@ export function Team({ db, now, formOpen, setFormOpen }: { db: Db; now: Date; fo
                     <p className="text-sm text-gray-500">{w.role} · {t(`salary_${w.salaryType}` as TKey)}</p>
                     <p className="num text-xs text-gray-500">{t(state.k as TKey)}{att?.checkIn && !leave ? ` · ${formatTime(att.checkIn)}` : ""}</p>
                   </div>
-                  <button type="button" aria-label={`${t("editWorker")} ${w.name}`} onClick={() => { setEditing(w); setFormOpen(true); }} className="flex min-h-12 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"><Pencil className="size-5" /><span>{t("edit")}</span></button>
+                  <button type="button" aria-label={`${t("editWorker")} ${w.name}`} onClick={() => { setEditing(w); setFormOpen(true); }} className="flex min-h-11 items-center gap-1.5 px-3 text-sm font-medium rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"><Pencil className="size-5" /><span>{t("edit")}</span></button>
                 </div>
                 <dl className="num mt-4 grid grid-cols-3 gap-2 rounded-xl bg-gray-50 p-3 text-center dark:bg-gray-800/60">
                   <div><dt className="text-[11px] text-gray-500">{t("servicesDone")}</dt><dd className="font-semibold text-gray-900 dark:text-white">{p.services}</dd></div>

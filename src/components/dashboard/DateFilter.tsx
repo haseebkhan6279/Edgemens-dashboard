@@ -42,7 +42,7 @@ export function DateFilter({ value, onChange, custom, onCustom }: {
             const to = new Date(draft.to ?? draft.from); to.setHours(23, 59, 59, 999);
             onCustom({ from: draft.from, to }); onChange("custom"); setOpen(false);
           }}
-          className="mt-4 min-h-12 w-full rounded-xl bg-brand-500 font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
+          className="mt-4 min-h-11 w-full rounded-xl bg-brand-500 font-semibold text-white transition hover:bg-brand-600 disabled:opacity-50"
         >
           Apply
         </button>

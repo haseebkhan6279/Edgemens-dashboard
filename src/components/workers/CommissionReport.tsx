@@ -110,10 +110,10 @@ export function CommissionReport({ db, now, readOnly }: { db: Db; now: Date; rea
               <div className="flex justify-between"><dt>{t("fixedPay")}</dt><dd>{formatPKR(paying.fixed)}</dd></div>
               <div className="flex justify-between"><dt>{t("commissionReport")} ({paying.services} {t("servicesDone")})</dt><dd>{formatPKR(paying.commission)}</dd></div>
               {paying.advanceItems.map((a) => <div key={a.id} className="flex justify-between text-rose-600"><dt>{t("advances")} · {formatDate(a.date)}{a.note ? ` · ${a.note}` : ""}</dt><dd>- {formatPKR(a.amount)}</dd></div>)}
-              <div className="flex justify-between border-t border-gray-200 pt-2 text-base font-bold dark:border-gray-700"><dt>{t("netPayable")}</dt><dd>{formatPKR(paying.net)}</dd></div>
+              <div className="flex justify-between border-t border-gray-200 pt-2 text-sm font-bold dark:border-gray-700"><dt>{t("netPayable")}</dt><dd>{formatPKR(paying.net)}</dd></div>
             </dl>
             <Field label={t("method")}><Select value={method} onChange={(e) => setMethod(e.target.value as PaymentMethod)}>{PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}</Select></Field>
-            <Button className="min-h-12 w-full" onClick={confirm}>{t("markPaid")} · {formatPKR(paying.net)}</Button>
+            <Button className="min-h-11 w-full" onClick={confirm}>{t("markPaid")} · {formatPKR(paying.net)}</Button>
           </div>
         )}
       </BottomSheet>
