@@ -2,6 +2,7 @@
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { allChanges, applyRows, diff, enqueue, flush, markPulled, pull, settingsChange, waitForShop } from "./cloud";
 import { cloudEnabled } from "./supabase";
+import { derive, rebaseCoupon, rebaseCustomer, rebaseProduct } from "./derive";
 import { generateSeed } from "./mock/seed";
 import { idbGet, idbSet } from "./idb";
 import { useOutbox } from "@/store/outbox";
@@ -37,7 +38,8 @@ const EMPTY: Db = { v: 2, customers: [], workers: [], services: [], bookings: []
 export async function fetchDb(): Promise<Db> {
   if (!cache) {
     const saved = await idbGet<Db>(KEY).catch(() => undefined);
-    cache = saved && saved.coupons ? migrate(saved) : cloudEnabled ? EMPTY : generateSeed(new Date());
+    cache = saved && saved.coupons ? derive(migrate(saved)) : cloudEnabled ? EMPTY : derive(generateSeed(new Date()));
+    if (saved && cache !== saved) { persistDb(cache); enqueue(diff(saved, cache)); }
     if (!saved && !cloudEnabled) persistDb(cache);
     if (cloudEnabled) await syncFromCloud(saved ? undefined : generateSeed(new Date())).catch(() => {});
   }
@@ -57,11 +59,13 @@ async function syncFromCloud(starter?: Db): Promise<boolean> {
   if (first && rows.length === 0) {
     // Only a phone that never synced before hands its data to the new shop; data left over from
     // another shop's account on this phone is never copied across.
-    cache = freshPhone ? (starter && before === EMPTY ? starter : before) : EMPTY;
+    cache = freshPhone ? (starter && before === EMPTY ? derive(starter) : before) : EMPTY;
     enqueue(freshPhone ? [...allChanges(cache), settingsChange()] : []);
     await flush();
   } else {
-    cache = applyRows(first ? EMPTY : before, rows);
+    const pulled = applyRows(first ? EMPTY : before, rows);
+    cache = derive(pulled);
+    enqueue(diff(pulled, cache)); // records from older app versions get their starting values once
   }
   await markPulled(shopId, rows);
   if (cache !== before) persistDb(cache!);
@@ -79,7 +83,7 @@ export async function syncNow(qc: QueryClient) {
 
 /** Starts over with fresh demo data (on the cloud too: old records are removed, new ones added). */
 export async function resetDb() {
-  const old = cache, fresh = generateSeed(new Date());
+  const old = cache, fresh = derive(generateSeed(new Date()));
   cache = fresh; await idbSet(KEY, fresh);
   if (old) enqueue(diff(old, fresh));
 }
@@ -96,8 +100,8 @@ export async function startFresh(): Promise<Db> {
 }
 export async function restoreDb(db: Db) {
   const old = cache ?? EMPTY;
-  cache = db; await idbSet(KEY, db);
-  enqueue(diff(old, db));
+  cache = derive(db); await idbSet(KEY, cache);
+  enqueue(diff(old, cache));
 }
 
 export function useDb() {
@@ -123,7 +127,7 @@ export function useMutations() {
   const apply = (fn: (db: Db) => Db) => {
     const cur = qc.getQueryData<Db>(["db"]);
     if (!cur) return;
-    cache = fn(cur);
+    cache = derive(fn(cur));
     qc.setQueryData(["db"], cache);
     persistDb(cache);
     enqueue(diff(cur, cache));
@@ -132,7 +136,7 @@ export function useMutations() {
     list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [item, ...list];
 
   return {
-    saveCustomer: (c: Customer) => apply((db) => ({ ...db, customers: upsert(db.customers, c) })),
+    saveCustomer: (c: Customer) => apply((db) => ({ ...db, customers: upsert(db.customers, rebaseCustomer(db, c)) })),
     saveService: (s: Service) => apply((db) => ({ ...db, services: upsert(db.services, s) })),
     deleteService: (id: string) => apply((db) => ({ ...db, services: db.services.filter((s) => s.id !== id) })),
     /** Throws ClashError on double-booking. */
@@ -144,27 +148,25 @@ export function useMutations() {
       }
       apply((db) => ({ ...db, bookings: upsert(db.bookings, b) }));
     },
-    /** Records a sale: decrements product stock, adds loyalty points, completes the linked booking. */
+    /**
+     * Records a sale with its stock moves and the loyalty points it earns, and completes the linked booking.
+     * Stock, points and coupon uses then follow from these records (derive.ts), so two phones selling at
+     * the same moment never overwrite each other's counts.
+     */
     addSale: (sale: Sale, bookingId?: string) => { if (typeof navigator !== "undefined" && !navigator.onLine) useOutbox.getState().add(sale.id); apply((db) => ({
       ...db,
-      coupons: sale.couponCode ? db.coupons.map((c) => (c.code === sale.couponCode ? { ...c, used: c.used + 1 } : c)) : db.coupons,
-      sales: [...db.sales, sale],
-      products: db.products.map((p) => { const q = sale.items.filter((i) => i.productId === p.id).reduce((a, i) => a + i.qty, 0); return q ? { ...p, stock: p.stock - q } : p; }),
+      sales: [...db.sales, { ...sale, points: sale.customerId ? Math.floor(sale.paid / 100) * SHOP.loyaltyPer100 : 0 }],
       stockMoves: [...sale.items.filter((i) => i.productId).map((i) => ({ id: uid("sm"), productId: i.productId!, type: "sale" as const, qty: -i.qty, date: sale.createdAt, note: sale.receiptNo })), ...db.stockMoves],
-      customers: db.customers.map((c) => c.id === sale.customerId ? { ...c, loyaltyPoints: c.loyaltyPoints + Math.floor(sale.paid / 100) * SHOP.loyaltyPer100 } : c),
       bookings: bookingId ? db.bookings.map((b) => (b.id === bookingId ? { ...b, status: "completed", saleId: sale.id } : b)) : db.bookings,
     })); },
-    /** Exact reverse of addSale (for Undo right after a mistake): stock, loyalty, coupon use and booking link. */
+    /** Exact reverse of addSale (for Undo right after a mistake). Stock, points and coupon use follow by themselves. */
     voidSale: (saleId: string) => apply((db) => {
       const sale = db.sales.find((s) => s.id === saleId);
       if (!sale) return db;
       return {
         ...db,
         sales: db.sales.filter((s) => s.id !== saleId),
-        coupons: sale.couponCode ? db.coupons.map((c) => (c.code === sale.couponCode ? { ...c, used: Math.max(0, c.used - 1) } : c)) : db.coupons,
-        products: db.products.map((p) => { const q = sale.items.filter((i) => i.productId === p.id).reduce((a, i) => a + i.qty, 0); return q ? { ...p, stock: p.stock + q } : p; }),
         stockMoves: db.stockMoves.filter((m) => !(m.type === "sale" && m.note === sale.receiptNo)),
-        customers: db.customers.map((c) => (c.id === sale.customerId ? { ...c, loyaltyPoints: Math.max(0, c.loyaltyPoints - Math.floor(sale.paid / 100) * SHOP.loyaltyPer100) } : c)),
         bookings: db.bookings.map((b) => (b.saleId === saleId ? { ...b, saleId: undefined } : b)),
       };
     }),
@@ -215,7 +217,8 @@ export function useMutations() {
     saveExpense: (e: Expense) => apply((db) => ({ ...db, expenses: upsert(db.expenses, e) })),
     deleteExpense: (id: string) => apply((db) => ({ ...db, expenses: db.expenses.filter((e) => e.id !== id) })),
     saveRecurring: (r: RecurringExpense) => apply((db) => ({ ...db, recurring: upsert(db.recurring, r) })),
-    saveProduct: (p: Product) => apply((db) => ({ ...db, products: upsert(db.products, p) })),
+    /** The stock typed in the form is taken as the real shelf count right now. */
+    saveProduct: (p: Product) => apply((db) => ({ ...db, products: upsert(db.products, rebaseProduct(db, p)) })),
     /** Stock in/out. A purchase can also be booked as a Supplies expense. */
     moveStock: (m: StockMove, asExpense?: { method: PaymentMethod }) => apply((db) => {
       const p = db.products.find((x) => x.id === m.productId)!;
@@ -224,16 +227,16 @@ export function useMutations() {
         : db.expenses;
       return {
         ...db, expenses, stockMoves: [m, ...db.stockMoves],
-        products: db.products.map((x) => (x.id === m.productId ? { ...x, stock: x.stock + m.qty, purchasePrice: m.type === "purchase" && m.unitCost ? m.unitCost : x.purchasePrice } : x)),
+        // Stock follows from the move itself; only a new purchase price changes the product.
+        products: m.type === "purchase" && m.unitCost ? db.products.map((x) => (x.id === m.productId ? { ...x, purchasePrice: m.unitCost! } : x)) : db.products,
       };
     }),
-    saveCoupon: (c: Coupon) => apply((db) => ({ ...db, coupons: db.coupons.some((x) => x.id === c.id) ? db.coupons.map((x) => (x.id === c.id ? c : x)) : [c, ...db.coupons] })),
+    saveCoupon: (c: Coupon) => apply((db) => { const r = rebaseCoupon(db, c); return { ...db, coupons: db.coupons.some((x) => x.id === r.id) ? db.coupons.map((x) => (x.id === r.id ? r : x)) : [r, ...db.coupons] }; }),
     saveCampaign: (c: Campaign) => apply((db) => ({ ...db, campaigns: db.campaigns.some((x) => x.id === c.id) ? db.campaigns.map((x) => (x.id === c.id ? c : x)) : [c, ...db.campaigns] })),
     markSent: (campaignId: string, customerId: string) => apply((db) => ({ ...db, campaigns: db.campaigns.map((c) => (c.id === campaignId && !c.sentTo.includes(customerId) ? { ...c, sentTo: [...c.sentTo, customerId] } : c)) })),
     /** Converts loyalty points into a personal flat coupon (1 point = Rs 1). */
     redeemPoints: (customerId: string, points: number, coupon: Coupon) => apply((db) => ({
-      ...db, coupons: [coupon, ...db.coupons],
-      customers: db.customers.map((c) => (c.id === customerId ? { ...c, loyaltyPoints: Math.max(0, c.loyaltyPoints - points) } : c)),
+      ...db, coupons: [{ ...coupon, customerId, pointsSpent: points, openingUsed: 0, used: 0 }, ...db.coupons],
     })),
     saveClosing: (c: CashClosing) => apply((db) => ({ ...db, cashClosings: [c, ...db.cashClosings.filter((x) => x.date !== c.date)] })),
     setBookingStatus: (id: string, status: Booking["status"]) =>

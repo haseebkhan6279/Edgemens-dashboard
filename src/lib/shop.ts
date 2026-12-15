@@ -34,6 +34,10 @@ export const DEFAULT_USERS: AppUser[] = [
   { id: "u5", name: "Shahid Hussain", role: "worker", pin: "5555", workerId: "w2", active: true },
 ];
 
+/** Users whose PIN is still the publicly known demo PIN (anyone could guess it). */
+export const usersWithDemoPin = (users: AppUser[]) =>
+  users.filter((u) => u.active && DEFAULT_USERS.some((d) => d.pin === u.pin));
+
 interface SettingsState {
   shop: ShopProfile; accounts: ShopAccount[]; users: AppUser[];
   setShop: (p: Partial<ShopProfile>) => void;

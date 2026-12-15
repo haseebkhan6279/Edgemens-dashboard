@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/ui/PageHeader";
 import { useT, type TKey } from "@/lib/i18n";
 import { HOME } from "@/lib/permissions";
-import { useSettings, type AppUser } from "@/lib/shop";
+import { useSettings, usersWithDemoPin, type AppUser } from "@/lib/shop";
+import { cloudEnabled } from "@/lib/supabase";
 import { useAuth } from "@/store/auth";
 import { useUi, useUiHydrated } from "@/store/ui";
 import { Languages, Loader2 } from "lucide-react";
@@ -34,7 +35,10 @@ export function LoginScreen() {
     const next = (pin + d).slice(0, 4);
     setPin(next);
     if (next.length === 4) {
-      if (next === sel.pin) { login(sel.id); router.replace(HOME[sel.role]); }
+      if (next === sel.pin) {
+        login(sel.id); router.replace(HOME[sel.role]);
+        if (cloudEnabled && usersWithDemoPin([sel]).length) toast.warning(t("pinIsDemo"), { duration: 8000 });
+      }
       else { setShake((n) => n + 1); toast.error(t("wrongPin")); setTimeout(() => setPin(""), 300); }
     }
   };
@@ -103,7 +107,8 @@ export function LoginScreen() {
             </div>
           </div>
         )}
-        <p className="mt-5 text-center text-xs text-gray-400">{t("demoPins")}</p>
+        {/* The demo PINs are only shown in the offline demo, never for a real shop on the cloud. */}
+        {!cloudEnabled && <p className="mt-5 text-center text-xs text-gray-400">{t("demoPins")}</p>}
       </div>
     </main>
   );

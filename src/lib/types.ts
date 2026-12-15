@@ -15,7 +15,9 @@ export type ExpenseCategory =
 export interface Customer {
   id: ID; name: string; phone: string; whatsapp: string; gender: "male" | "female";
   dob?: string; preferredWorkerId?: ID; notes?: string; photoUrl?: string;
-  tag: CustomerTag; loyaltyPoints: number; createdAt: string;
+  tag: CustomerTag; createdAt: string;
+  /** Worked out from sales and loyalty coupons (see derive.ts); openingPoints is the stored starting value. */
+  loyaltyPoints: number; openingPoints?: number;
 }
 export interface Worker {
   id: ID; name: string; phone: string; cnic: string; role: string; joinedAt: string;
@@ -40,13 +42,17 @@ export interface SaleItem { serviceId?: ID; productId?: ID; name: string; qty: n
 export interface Sale {
   id: ID; receiptNo: string; customerId?: ID; items: SaleItem[]; subtotal: number; discount: number; tax?: number; couponCode?: string;
   total: number; paid: number; payments: SalePayment[]; status: PaymentStatus; createdAt: string;
+  /** Loyalty points this sale earned (fixed when the sale is made). */
+  points?: number;
 }
 export interface Expense {
   id: ID; category: ExpenseCategory; amount: number; date: string; method: PaymentMethod;
   note?: string; recurring: boolean; receiptUrl?: string;
 }
 export interface Product {
-  id: ID; name: string; sku: string; stock: number; lowStockAt: number; purchasePrice: number; salePrice: number;
+  id: ID; name: string; sku: string; lowStockAt: number; purchasePrice: number; salePrice: number;
+  /** Worked out from stock moves (see derive.ts); openingStock is the stored starting value. */
+  stock: number; openingStock?: number;
 }
 export interface Db {
   /** Data format version (see migrate in api.ts). */
@@ -76,7 +82,11 @@ export interface CashClosing { id: ID; date: string /* yyyy-mm-dd */; opening: n
 /** Discount code redeemable at the POS. customerId set = personal (birthday / loyalty) coupon. */
 export interface Coupon {
   id: ID; code: string; kind: "pct" | "flat"; value: number; minSpend?: number; expiresAt?: string;
-  maxUses?: number; used: number; active: boolean; customerId?: ID; source: "manual" | "birthday" | "loyalty" | "winback"; createdAt: string;
+  maxUses?: number; active: boolean; customerId?: ID; source: "manual" | "birthday" | "loyalty" | "winback"; createdAt: string;
+  /** Worked out from sales that used the code (see derive.ts); openingUsed is the stored starting value. */
+  used: number; openingUsed?: number;
+  /** Loyalty points the customer gave up for this coupon. */
+  pointsSpent?: number;
 }
 export type Segment = "all" | "inactive" | "vip" | "new" | "birthday" | "udhaar" | "loyal";
 /** A WhatsApp broadcast: messages are sent one by one through wa.me, sentTo tracks progress. */

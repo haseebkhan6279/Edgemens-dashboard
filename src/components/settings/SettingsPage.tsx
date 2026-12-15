@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cloud, LogOut, Sparkles, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
+import { Cloud, LogOut, ShieldAlert, Sparkles, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -11,7 +11,7 @@ import { readImage } from "@/components/pos/PaymentSheet";
 import { resetDb, restoreDb, startFresh, uid, useDb } from "@/lib/api";
 import { exportExcel, type Report } from "@/lib/export";
 import { useT, type TKey } from "@/lib/i18n";
-import { useSettings, type AppUser, type ShopAccount, type ShopProfile } from "@/lib/shop";
+import { useSettings, usersWithDemoPin, type AppUser, type ShopAccount, type ShopProfile } from "@/lib/shop";
 import type { Db, Role } from "@/lib/types";
 import { useUi } from "@/store/ui";
 import { useAuth } from "@/store/auth";
@@ -182,6 +182,12 @@ function UsersTab() {
   const [editing, setEditing] = useState<AppUser>();
   return (
     <>
+      {usersWithDemoPin(users).length > 0 && (
+        <p role="alert" className="flex items-start gap-2 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+          <ShieldAlert className="mt-0.5 size-5 shrink-0" />
+          <span><b>{t("demoPinWarn")}</b> {usersWithDemoPin(users).map((u) => u.name).join(", ")}</span>
+        </p>
+      )}
       <div className="flex justify-end">
         <Button onClick={() => setEditing({ id: uid("u"), name: "", role: "cashier", pin: "", active: true })}><Plus className="size-4" />{t("addUser")}</Button>
       </div>
