@@ -19,6 +19,8 @@ import { ymd } from "@/lib/workers";
 import { useMainAction } from "@/store/mainAction";
 import { can } from "@/lib/permissions";
 import { MoneyTakenForm } from "./MoneyTakenForm";
+import { PaidFrom, type OutMethod } from "./PaidFrom";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { AttendanceTab, HistoryTab } from "./WorkerTabs";
 
 /**
@@ -43,12 +45,18 @@ export function SimpleWorkers() {
   const rows = useMemo(() => (db && now ? db.workers.filter((w) => w.active).map((w) => workerBalance(db, w, now)) : null), [db, now]);
   const today = now ? ymd(now) : "";
 
-  const pay = async (r: WorkerBalance) => {
+  const [paying, setPaying] = useState<WorkerBalance | null>(null);
+  const [payFrom, setPayFrom] = useState<OutMethod>("cash");
+  const pay = (r: WorkerBalance) => {
     if (r.toPay <= 0) { toast(t("nothingToPay")); return; }
-    if (!(await confirmAsk({ title: t("payNow", { n: formatPKR(r.toPay) }), body: `${r.worker.name} · ${t("workerShare")} ${formatPKR(r.commission)} + ${t("tips")} ${formatPKR(r.tips)} − ${t("moneyTaken")} ${formatPKR(r.advances)}`, yes: t("payNow", { n: formatPKR(r.toPay) }) }))) return;
+    setPayFrom("cash"); setPaying(r);
+  };
+  const confirmPay = () => {
+    const r = paying; if (!r) return;
     const at = new Date().toISOString();
-    payWorker({ id: uid("po"), workerId: r.worker.id, periodStart: r.lastPaidAt ? ymd(new Date(r.lastPaidAt)) : r.worker.joinedAt.slice(0, 10), periodEnd: today, fixed: 0, commission: r.commission + r.tips, advances: r.advances, net: r.toPay, paidAt: at, method: "cash" }, r.advanceIds);
+    payWorker({ id: uid("po"), workerId: r.worker.id, periodStart: r.lastPaidAt ? ymd(new Date(r.lastPaidAt)) : r.worker.joinedAt.slice(0, 10), periodEnd: today, fixed: 0, commission: r.commission + r.tips, advances: r.advances, net: r.toPay, paidAt: at, method: payFrom }, r.advanceIds);
     toast.success(t("workerPaid", { w: r.worker.name, a: formatPKR(r.toPay) }));
+    setPaying(null);
   };
 
   return (
@@ -140,6 +148,15 @@ export function SimpleWorkers() {
       )}
 
       {db && mayAdvance && <MoneyTakenForm key={moneyFor ?? "x"} db={db} open={moneyFor !== null} workerId={moneyFor || undefined} onOpenChange={(o) => { if (!o) setMoneyFor(null); }} />}
+      <BottomSheet open={!!paying} onOpenChange={(o) => { if (!o) setPaying(null); }} title={paying ? t("payWorkerTitle", { w: paying.worker.name }) : ""}>
+        {paying && (
+          <div className="space-y-4">
+            <p className="text-sm text-gray-600 dark:text-gray-300">{t("workerShare")} {formatPKR(paying.commission)} + {t("tips")} {formatPKR(paying.tips)} − {t("moneyTaken")} {formatPKR(paying.advances)}</p>
+            <PaidFrom value={payFrom} onChange={setPayFrom} />
+            <Button className="min-h-14 w-full" onClick={confirmPay}>{t("payNow", { n: formatPKR(paying.toPay) })}</Button>
+          </div>
+        )}
+      </BottomSheet>
       <WorkerForm open={form.open} worker={form.worker} onOpenChange={(o) => setForm(o ? form : { open: false })} />
     </div>
   );

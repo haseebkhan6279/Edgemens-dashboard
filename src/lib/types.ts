@@ -10,7 +10,9 @@ export type Role = "owner" | "manager" | "cashier" | "worker";
 export type SalaryType = "fixed" | "commission" | "fixed_commission";
 export type ExpenseCategory =
   | "rent" | "electricity" | "gas" | "water" | "internet" | "supplies"
-  | "salaries" | "maintenance" | "tea_misc" | "other";
+  | "salaries" | "maintenance" | "tea_misc" | "other"
+  /** Money the owner takes out of the shop for themselves: lowers the cash, but is not a shop expense. */
+  | "owner_took";
 
 export interface Customer {
   id: ID; name: string; phone: string; whatsapp: string; gender: "male" | "female";
@@ -38,7 +40,7 @@ export interface SalePayment {
   method: PaymentMethod; amount: number; tid?: string; verification: VerificationStatus;
   proofUrl?: string; at?: string; // at: when received (recoveries come later than the sale)
 }
-export interface SaleItem { serviceId?: ID; productId?: ID; name: string; qty: number; price: number; workerId: ID; commission: number }
+export interface SaleItem { serviceId?: ID; productId?: ID; name: string; qty: number; price: number; workerId: ID; commission: number; /** This worker's tip (when several workers serve one customer). */ tip?: number }
 export interface Sale {
   id: ID; receiptNo: string; customerId?: ID; items: SaleItem[]; subtotal: number; discount: number; tax?: number; couponCode?: string;
   total: number; paid: number; payments: SalePayment[]; status: PaymentStatus; createdAt: string;
@@ -72,7 +74,7 @@ export interface Opening { id: ID; date: string /* yyyy-mm-dd */; amount: number
 export interface Attendance { id: ID; workerId: ID; date: string /* yyyy-mm-dd */; checkIn?: string; checkOut?: string }
 export type LeaveType = "casual" | "sick" | "unpaid";
 export interface Leave { id: ID; workerId: ID; from: string; to: string; type: LeaveType; reason?: string }
-export interface Advance { id: ID; workerId: ID; amount: number; date: string; note?: string; payoutId?: ID }
+export interface Advance { id: ID; workerId: ID; amount: number; date: string; note?: string; payoutId?: ID; method?: PaymentMethod }
 export interface Payout {
   id: ID; workerId: ID; periodStart: string; periodEnd: string;
   fixed: number; commission: number; advances: number; net: number; paidAt: string; method: PaymentMethod;

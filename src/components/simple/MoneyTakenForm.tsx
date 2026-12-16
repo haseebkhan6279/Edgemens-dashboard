@@ -9,6 +9,7 @@ import { formatPKR } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import type { Db } from "@/lib/types";
 import { ymd } from "@/lib/workers";
+import { PaidFrom, type OutMethod } from "./PaidFrom";
 
 /** A worker takes money early (e.g. Rs 3,000 urgent). It is cut from what the shop pays them next. */
 export function MoneyTakenForm({ db, open, onOpenChange, workerId: preset }: { db: Db; open: boolean; onOpenChange: (o: boolean) => void; workerId?: string }) {
@@ -17,15 +18,16 @@ export function MoneyTakenForm({ db, open, onOpenChange, workerId: preset }: { d
   const [picked, setPicked] = useState<string>();
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
+  const [method, setMethod] = useState<OutMethod>("cash");
   const workers = db.workers.filter((w) => w.active);
   const workerId = picked ?? preset;
   const worker = workers.find((w) => w.id === workerId);
   const value = Number(amount) || 0;
 
-  const close = (o: boolean) => { onOpenChange(o); if (!o) { setPicked(undefined); setAmount(""); setNote(""); } };
+  const close = (o: boolean) => { onOpenChange(o); if (!o) { setPicked(undefined); setAmount(""); setNote(""); setMethod("cash"); } };
   const save = () => {
     if (!worker || !value) return;
-    addAdvance({ id: uid("ad"), workerId: worker.id, amount: value, date: ymd(new Date()), note: note.trim() || undefined });
+    addAdvance({ id: uid("ad"), workerId: worker.id, amount: value, date: ymd(new Date()), note: note.trim() || undefined, method });
     toast.success(`${worker.name} · ${formatPKR(value)}`);
     close(false);
   };
@@ -44,6 +46,7 @@ export function MoneyTakenForm({ db, open, onOpenChange, workerId: preset }: { d
         <Field label={t("amount")}>
           <Input value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 7))} inputMode="numeric" placeholder="3000" className="num text-lg font-semibold" />
         </Field>
+        <PaidFrom value={method} onChange={setMethod} />
         <Field label={t("reasonOpt")}>
           <Input value={note} onChange={(e) => setNote(e.target.value)} />
         </Field>

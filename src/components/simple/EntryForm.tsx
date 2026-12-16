@@ -18,6 +18,7 @@ import { can } from "@/lib/permissions";
 
 const METHODS = ["cash", "jazzcash"] as const;
 const digits = (s: string) => s.replace(/\D/g, "");
+type Row = { workerId: string; amount: string; tip: string };
 
 /**
  * One customer visit: name + number (or pick an old customer), amount, Cash or JazzCash, the worker who did
@@ -31,27 +32,27 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [picked, setPicked] = useState<Customer>();
-  const [amount, setAmount] = useState("");
-  const [tip, setTip] = useState("");
   const [method, setMethod] = useState<(typeof METHODS)[number]>("cash");
-  const [workerId, setWorkerId] = useState<string>();
+  // One row per worker who worked on this customer: their own amount and tip. No worker is picked in advance.
+  const [rows, setRows] = useState<Row[]>([]);
   const [tried, setTried] = useState(false);
 
   const workers = db.workers.filter((w) => w.active);
-  // No worker is picked in advance: the person entering must choose who did the work.
-  const chosen = workerId;
-  const worker = workers.find((w) => w.id === chosen);
-  const value = Number(amount) || 0, tipValue = Number(tip) || 0;
+  const lines = rows.map((r) => ({ ...r, worker: workers.find((w) => w.id === r.workerId)!, value: Number(r.amount) || 0, tipValue: Number(r.tip) || 0 })).filter((r) => r.worker);
+  const value = lines.reduce((a, r) => a + r.value, 0), tipValue = lines.reduce((a, r) => a + r.tipValue, 0);
+  const missingAmount = lines.some((r) => !r.value);
   const q = (picked ? "" : name.trim() || digits(phone));
   const matches = q.length >= 2 ? db.customers.filter((c) => matchesSearch(c, q)).slice(0, 4) : [];
+  const toggle = (id: string) => setRows((rs) => rs.some((r) => r.workerId === id) ? rs.filter((r) => r.workerId !== id) : [...rs, { workerId: id, amount: "", tip: "" }]);
+  const edit = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.workerId === id ? { ...r, ...patch } : r)));
 
-  const reset = () => { setName(""); setPhone(""); setPicked(undefined); setAmount(""); setTip(""); setMethod("cash"); setWorkerId(undefined); setTried(false); };
+  const reset = () => { setName(""); setPhone(""); setPicked(undefined); setMethod("cash"); setRows([]); setTried(false); };
   const pick = (c: Customer) => { setPicked(c); setName(c.name); setPhone(c.phone); };
   const unpick = () => { setPicked(undefined); setName(""); setPhone(""); };
 
   const save = () => {
     setTried(true);
-    if (!name.trim() || !value || !worker) return;
+    if (!name.trim() || !lines.length || missingAmount) return;
     // Same number as an old customer = the same person, so their visits stay together.
     let customer = picked ?? (digits(phone).length >= 10 ? db.customers.find((c) => digits(c.phone) === digits(phone)) : undefined);
     if (!customer) {
@@ -62,17 +63,18 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
     const at = new Date().toISOString();
     const sale: Sale = {
       id: uid("sale"), receiptNo: `R-${lastNo + 1}`, customerId: customer.id,
-      items: [{ name: t("workDone"), qty: 1, price: value, workerId: worker.id, commission: commissionFor(value) }],
+      items: lines.map((r) => ({ name: t("workDone"), qty: 1, price: r.value, workerId: r.worker.id, commission: commissionFor(r.value), tip: r.tipValue })),
       subtotal: value, discount: 0, total: value, paid: value,
       // The owner sees JazzCash land in their own account, so it is not sent to a separate checking queue.
       payments: [{ method, amount: value, at, verification: method === "cash" ? "not_required" : "verified" }],
       status: "paid", createdAt: at, tip: tipValue || undefined,
     };
     addSale(sale);
-    setLastWorker(worker.id);
+    setLastWorker(lines[0].worker.id);
+    const who = `${customer.name} · ${lines.map((r) => r.worker.name).join(" + ")}`;
     // Undo removes the entry, so only those allowed to delete get it.
-    if (mayDelete) saleSavedToast(t, sale, voidSale, `${customer.name} · ${worker.name}`);
-    else toast.success(t("entrySaved", { a: formatPKR(sale.total) }), { description: `${customer.name} · ${worker.name}` });
+    if (mayDelete) saleSavedToast(t, sale, voidSale, who);
+    else toast.success(t("entrySaved", { a: formatPKR(sale.total) }), { description: who });
     reset(); onOpenChange(false);
   };
 
@@ -111,14 +113,41 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("amount")} error={tried && !value ? t("needAmount") : undefined}>
-            <Input value={amount} onChange={(e) => setAmount(digits(e.target.value).slice(0, 7))} inputMode="numeric" placeholder="0" className="num text-lg font-semibold" aria-invalid={tried && !value} />
-          </Field>
-          <Field label={t("tipOptional")}>
-            <Input value={tip} onChange={(e) => setTip(digits(e.target.value).slice(0, 6))} inputMode="numeric" placeholder="0" className="num" />
-          </Field>
+        <div>
+          <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("whichWorkers")}</p>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {workers.map((w) => {
+              const on = rows.some((r) => r.workerId === w.id);
+              return (
+                <button key={w.id} type="button" aria-pressed={on} onClick={() => toggle(w.id)}
+                  className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${on ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-200" : "border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200"}`}>
+                  <Avatar name={w.name} color={w.color} size={28} /><span className="truncate">{w.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          {tried && !lines.length && <p role="alert" className="mt-1 text-xs text-rose-600">{t("needWorker")}</p>}
         </div>
+
+        {/* Each chosen worker: what they did (amount) and their own tip. */}
+        {lines.map((r) => (
+          <div key={r.worker.id} className="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
+            <div className="mb-2 flex items-center gap-2">
+              <Avatar name={r.worker.name} color={r.worker.color} size={24} />
+              <span className="flex-1 truncate text-sm font-semibold text-gray-900 dark:text-white">{r.worker.name}</span>
+              {lines.length > 1 && <button type="button" aria-label={t("cancel")} onClick={() => toggle(r.worker.id)} className="grid size-9 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 dark:hover:bg-white/5"><X className="size-4" /></button>}
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t("amount")} error={tried && !r.value ? t("needAmount") : undefined}>
+                <Input value={r.amount} onChange={(e) => edit(r.worker.id, { amount: digits(e.target.value).slice(0, 7) })} inputMode="numeric" placeholder="0" className="num text-lg font-semibold" aria-invalid={tried && !r.value} />
+              </Field>
+              <Field label={t("tipOptional")}>
+                <Input value={r.tip} onChange={(e) => edit(r.worker.id, { tip: digits(e.target.value).slice(0, 6) })} inputMode="numeric" placeholder="0" className="num" />
+              </Field>
+            </div>
+            {r.value > 0 && <p className="mt-2 text-xs text-gray-500">{t("workerGets", { w: r.worker.name, c: formatPKR(commissionFor(r.value)), p: COMMISSION_PCT, t: formatPKR(r.tipValue) })}</p>}
+          </div>
+        ))}
 
         <div>
           <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("paidBy")}</p>
@@ -131,25 +160,6 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
             ))}
           </div>
         </div>
-
-        <div>
-          <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("whichWorker")}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {workers.map((w) => (
-              <button key={w.id} type="button" aria-pressed={chosen === w.id} onClick={() => setWorkerId(w.id)}
-                className={`flex min-h-12 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition ${chosen === w.id ? "border-brand-500 bg-brand-50 text-brand-700 dark:bg-brand-500/10 dark:text-brand-200" : "border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200"}`}>
-                <Avatar name={w.name} color={w.color} size={28} /><span className="truncate">{w.name}</span>
-              </button>
-            ))}
-          </div>
-          {tried && !worker && <p role="alert" className="mt-1 text-xs text-rose-600">{t("needWorker")}</p>}
-        </div>
-
-        {worker && value > 0 && (
-          <p className="rounded-xl bg-gray-50 px-3 py-2.5 text-sm text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">
-            {t("workerGets", { w: worker.name, c: formatPKR(commissionFor(value)), p: COMMISSION_PCT, t: formatPKR(tipValue) })}
-          </p>
-        )}
 
         <Button className="min-h-14 w-full" onClick={save}>{t("save")} · {formatPKR(value + tipValue)}</Button>
       </div>

@@ -1,5 +1,5 @@
 "use client";
-import { Sunrise, Wallet, Landmark, CalendarDays, CalendarRange, CalendarClock, ArrowDownLeft, ArrowUpRight, Banknote, HandCoins, PiggyBank, Receipt, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { Crown, Sunrise, Wallet, Landmark, CalendarDays, CalendarRange, CalendarClock, ArrowDownLeft, ArrowUpRight, Banknote, HandCoins, PiggyBank, Receipt, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExpenseForm } from "@/components/expenses/ExpenseForm";
@@ -13,13 +13,14 @@ import { useDb, useMutations } from "@/lib/api";
 import { formatDate, formatPKR, formatTime } from "@/lib/format";
 import { useT, type TKey } from "@/lib/i18n";
 import { useSettings } from "@/lib/shop";
-import { periodBounds, periodSummary, saleWorkerId } from "@/lib/simple";
+import { periodBounds, periodSummary, saleWorkerId, saleWorkerIds } from "@/lib/simple";
 import { useNow } from "@/lib/useNow";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
 import { ymd } from "@/lib/workers";
 import { EntryForm } from "./EntryForm";
 import { MoneyTakenForm } from "./MoneyTakenForm";
+import { OwnerTookForm } from "./OwnerTookForm";
 
 /** The owner's one screen: today's money in and out, every customer entry, and what went out. */
 export function SimpleHome() {
@@ -30,7 +31,7 @@ export function SimpleHome() {
   const [openingInput, setOpeningInput] = useState("");
   const shopName = useSettings((s) => s.shop.name);
   const [picked, setDay] = useState<string>();
-  const [sheet, setSheet] = useState<"entry" | "expense" | "money" | "opening" | null>(null);
+  const [sheet, setSheet] = useState<"entry" | "expense" | "money" | "owner" | "opening" | null>(null);
   const today = now ? ymd(now) : "";
   const day = picked ?? today;
   const [period, setPeriod] = useState<"day" | "week" | "month">("day");
@@ -42,7 +43,7 @@ export function SimpleHome() {
   const customer = (id?: string) => db?.customers.find((c) => c.id === id);
   const worker = (id?: string) => db?.workers.find((w) => w.id === id);
   const role = useCurrentUser()?.role ?? "owner";
-  const mayDelete = can.deleteEntries(role), mayAdvance = can.giveAdvance(role);
+  const mayDelete = can.deleteEntries(role), mayAdvance = can.giveAdvance(role), isOwner = role === "owner";
   // Only the owner and manager may remove an entry, and only one made today.
   const isToday = (iso: string) => mayDelete && ymd(new Date(iso)) === today;
 
@@ -81,10 +82,11 @@ export function SimpleHome() {
         </div>
       )}
 
-      <div className={`grid grid-cols-1 gap-2 ${mayAdvance ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+      <div className={`grid grid-cols-1 gap-2 sm:grid-cols-2 ${mayAdvance && isOwner ? "lg:grid-cols-4" : mayAdvance || isOwner ? "lg:grid-cols-3" : ""}`}>
         <Button className="min-h-14 text-base" onClick={() => setSheet("entry")}><UserPlus className="size-5" />{t("newEntry")}</Button>
         <Button variant="outline" className="min-h-14" onClick={() => setSheet("expense")}><Receipt className="size-5" />{t("addExpenseShort")}</Button>
         {mayAdvance && <Button variant="outline" className="min-h-14" onClick={() => setSheet("money")}><HandCoins className="size-5" />{t("workerTookMoney")}</Button>}
+        {isOwner && <Button variant="outline" className="min-h-14" onClick={() => setSheet("owner")}><Crown className="size-5" />{t("ownerTookMoney")}</Button>}
       </div>
 
       {/* End of day: what should be in the cash drawer, and what sits in JazzCash / bank. */}
@@ -118,7 +120,7 @@ export function SimpleHome() {
         <KpiCard loading={!v} index={2} icon={Smartphone} tone="violet" label={t("jazzcash")} value={formatPKR(v?.jazzcash ?? 0)} hint={v?.other ? `${t("otherMethods")} ${formatPKR(v.other)}` : undefined} />
         <KpiCard loading={!v} index={3} icon={ArrowUpRight} tone="orange" label={t("moneyOut")} value={formatPKR(v?.moneyOut ?? 0)} hint={`${t("expenses")} ${formatPKR(v?.expenseTotal ?? 0)}`} />
         <KpiCard loading={!v} index={4} icon={Users} tone="amber" label={t("payouts")} value={formatPKR((v?.advanceTotal ?? 0) + (v?.payoutTotal ?? 0))} hint={`${t("tips")} ${formatPKR(v?.tips ?? 0)}`} />
-        <KpiCard loading={!v} index={5} icon={PiggyBank} tone="blue" label={many ? t("leftPeriod") : t("leftToday")} value={`${(v?.net ?? 0) < 0 ? "−" : ""}${formatPKR(Math.abs(v?.net ?? 0))}`} />
+        <KpiCard loading={!v} index={5} icon={PiggyBank} tone="blue" label={many ? t("leftPeriod") : t("leftToday")} value={`${(v?.net ?? 0) < 0 ? "−" : ""}${formatPKR(Math.abs(v?.net ?? 0))}`} hint={v?.ownerTotal ? t("ownerTookHint", { a: formatPKR(v.ownerTotal) }) : undefined} />
       </section>
 
       <div className="grid gap-4 lg:grid-cols-5">
@@ -128,12 +130,13 @@ export function SimpleHome() {
             <ul className="divide-y divide-gray-100 dark:divide-gray-800">
               {v.entries.map((s) => {
                 const c = customer(s.customerId), w = worker(saleWorkerId(s));
+                const names = saleWorkerIds(s).map((id) => worker(id)?.name).filter(Boolean).join(" + ");
                 return (
                   <li key={s.id} className="flex items-center gap-3 py-2.5">
                     {w ? <Avatar name={w.name} color={w.color} size={36} /> : <span className="size-9" />}
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium text-gray-900 dark:text-white">{c?.name ?? t("walkIn")}</p>
-                      <p className="num truncate text-xs text-gray-500">{many ? `${formatDate(s.createdAt)} · ` : ""}{formatTime(s.createdAt)} · {w?.name ?? ""}{c?.phone ? ` · ${c.phone}` : ""}</p>
+                      <p className="num truncate text-xs text-gray-500">{many ? `${formatDate(s.createdAt)} · ` : ""}{formatTime(s.createdAt)} · {names}{c?.phone ? ` · ${c.phone}` : ""}</p>
                     </div>
                     <div className="text-end">
                       <p className="num font-semibold text-gray-900 dark:text-white">{formatPKR(s.paid)}</p>
@@ -186,6 +189,7 @@ export function SimpleHome() {
       </BottomSheet>
       {db && <EntryForm db={db} open={sheet === "entry"} onOpenChange={(o) => setSheet(o ? "entry" : null)} />}
       {db && mayAdvance && <MoneyTakenForm db={db} open={sheet === "money"} onOpenChange={(o) => setSheet(o ? "money" : null)} />}
+      {isOwner && <OwnerTookForm open={sheet === "owner"} onOpenChange={(o) => setSheet(o ? "owner" : null)} />}
       {now && <ExpenseForm open={sheet === "expense"} onOpenChange={(o) => setSheet(o ? "expense" : null)} />}
     </div>
   );

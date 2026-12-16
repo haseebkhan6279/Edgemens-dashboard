@@ -7,12 +7,13 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { confirmAsk } from "@/components/ui/Confirm";
-import { Button, DateInput, Field, Input, Select } from "@/components/ui/Form";
+import { Button, DateInput, Field, Input } from "@/components/ui/Form";
 import { readImage } from "@/components/pos/PaymentSheet";
 import { uid, useMutations } from "@/lib/api";
 import { formatDate, formatPKR } from "@/lib/format";
 import { useT, type TKey } from "@/lib/i18n";
-import { PAYMENT_METHODS, type Expense } from "@/lib/types";
+import type { Expense } from "@/lib/types";
+import { PaidFrom } from "@/components/simple/PaidFrom";
 import { ymd } from "@/lib/workers";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
@@ -20,7 +21,7 @@ import { CAT_ICON, EXPENSE_CATEGORIES } from "./meta";
 
 const schema = z.object({
   amount: z.coerce.number().int().positive("Enter an amount"),
-  category: z.enum(["rent", "electricity", "gas", "water", "internet", "supplies", "salaries", "maintenance", "tea_misc", "other"]),
+  category: z.enum(["rent", "electricity", "gas", "water", "internet", "supplies", "salaries", "maintenance", "tea_misc", "other", "owner_took"]),
   date: z.string().min(1),
   method: z.enum(["cash", "jazzcash", "easypaisa", "bank", "card"]),
   note: z.string().max(200).optional(),
@@ -71,8 +72,8 @@ export function ExpenseForm({ open, onOpenChange, expense }: { open: boolean; on
           })}
         </div>
         <div className="sm:col-span-2"><Field label={`${t("amount")} (Rs)`} error={errors.amount?.message}><Input type="number" inputMode="numeric" min={1} placeholder="0" autoFocus className="num text-xl font-semibold" {...register("amount")} /></Field></div>
+        <div className="sm:col-span-2"><PaidFrom value={watch("method") === "jazzcash" ? "jazzcash" : "cash"} onChange={(m) => setValue("method", m)} /></div>
         <Field label={t("date")}><DateInput display={date ? formatDate(`${date}T12:00:00`) : ""} {...register("date")} /></Field>
-        <Field label={t("method")}><Select {...register("method")}>{PAYMENT_METHODS.map((m) => <option key={m} value={m}>{t(m)}</option>)}</Select></Field>
         <Field label={t("note")}><Input placeholder="e.g. LESCO bill, chai for staff" {...register("note")} /></Field>
         <div className="sm:col-span-2">
           <Field label={t("receiptPhoto")}>

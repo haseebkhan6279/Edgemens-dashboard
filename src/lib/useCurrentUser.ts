@@ -5,7 +5,7 @@ import { useAuth } from "@/store/auth";
 export function useCurrentUser() {
   const id = useAuth((s) => s.userId);
   const users = useSettings((s) => s.users);
-  return users.find((u) => u.id === id && u.active) ?? null;
+  return users.find((u) => u.id === id && u.active && (u.role === "owner" || u.role === "manager")) ?? null;
 }
 
 /** Data as the current user may see it: a worker sees only their own row, bookings, sales and staff records. */

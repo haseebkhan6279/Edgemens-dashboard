@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/PageHeader";
 import { useMutations } from "@/lib/api";
 import { formatDate, formatPKR, formatTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
-import { saleWorkerId } from "@/lib/simple";
+import { saleWorkerIds, workerPart } from "@/lib/simple";
 import type { Db } from "@/lib/types";
 import { ymd } from "@/lib/workers";
 
@@ -62,7 +62,7 @@ export function HistoryTab({ db, now }: { db: Db; now: Date }) {
   const [workerId, setWorkerId] = useState<string>("all");
   const ref = which === "this" ? now : new Date(now.getFullYear(), now.getMonth() - 1, 15);
   const month = ymd(ref).slice(0, 7);
-  const workers = db.workers.filter((w) => w.active || db.sales.some((s) => saleWorkerId(s) === w.id));
+  const workers = db.workers.filter((w) => w.active || db.sales.some((s) => saleWorkerIds(s).includes(w.id)));
 
   const { items, sum } = useMemo(() => {
     const inMonth = (iso: string) => ymd(new Date(iso)).startsWith(month);
@@ -71,10 +71,14 @@ export function HistoryTab({ db, now }: { db: Db; now: Date }) {
     const mine = (id?: string) => !!id && allowed.has(id) && (workerId === "all" || id === workerId);
     const items: Item[] = [];
     for (const s of db.sales) {
-      const wid = saleWorkerId(s);
-      if (!mine(wid) || !inMonth(s.createdAt)) continue;
+      if (!inMonth(s.createdAt)) continue;
       const c = db.customers.find((x) => x.id === s.customerId);
-      items.push({ id: s.id, at: s.createdAt, workerId: wid!, kind: "work", title: c?.name ?? t("walkIn"), sub: s.payments.map((p) => t(p.method)).join(" + "), amount: s.paid, share: s.items.reduce((a, i) => a + i.commission, 0), tip: s.tip ?? 0 });
+      const ids = saleWorkerIds(s);
+      for (const wid of ids) {
+        if (!mine(wid)) continue;
+        const part = workerPart(s, wid);
+        items.push({ id: `${s.id}-${wid}`, at: s.createdAt, workerId: wid, kind: "work", title: c?.name ?? t("walkIn"), sub: s.payments.map((p) => t(p.method)).join(" + "), amount: ids.length > 1 ? part.work : s.paid, share: part.commission, tip: part.tip });
+      }
     }
     for (const a of db.advances) if (mine(a.workerId) && a.date.startsWith(month)) items.push({ id: a.id, at: `${a.date}T12:00:00`, workerId: a.workerId, kind: "taken", title: t("moneyTaken"), sub: a.note, amount: a.amount });
     for (const p of db.payouts) if (mine(p.workerId) && inMonth(p.paidAt)) items.push({ id: p.id, at: p.paidAt, workerId: p.workerId, kind: "paid", title: t("payouts"), amount: p.net });

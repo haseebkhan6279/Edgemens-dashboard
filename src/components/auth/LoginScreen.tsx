@@ -18,7 +18,8 @@ export function LoginScreen() {
   const t = useT();
   const router = useRouter();
   const all = useSettings((s) => s.users);
-  const users = all.filter((u) => u.active);
+  // Only owners and managers sign in; worker logins are hidden.
+  const users = all.filter((u) => u.active && (u.role === "owner" || u.role === "manager"));
   const shopName = useSettings((s) => s.shop.name);
   const login = useAuth((s) => s.login);
   const [sel, setSel] = useState<AppUser | null>(null);
