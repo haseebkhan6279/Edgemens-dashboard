@@ -13,7 +13,7 @@ export interface ShopAccount { method: Extract<PaymentMethod, "jazzcash" | "easy
 export interface AppUser { id: string; name: string; role: Role; pin: string; workerId?: string; active: boolean }
 
 const DEFAULT_SHOP: ShopProfile = {
-  name: "Beauty Mens Saloon",
+  name: "Beauty Edge Mens Saloon",
   address: "Shop 12, Main Boulevard, Gulberg III, Lahore",
   phone: "0300-1234567",
   openTime: "10:00", closeTime: "23:00", closedDay: null,
@@ -23,7 +23,7 @@ const DEFAULT_SHOP: ShopProfile = {
 const DEFAULT_ACCOUNTS: ShopAccount[] = [
   { method: "jazzcash", title: "Muhammad Rafiq", number: "0300-1234567" },
   { method: "easypaisa", title: "Muhammad Rafiq", number: "0345-7654321" },
-  { method: "bank", title: "Beauty Mens Saloon", number: "0123-4567890-01", iban: "PK36MEZN0001230104567890", bank: "Meezan Bank" },
+  { method: "bank", title: "Beauty Edge Mens Saloon", number: "0123-4567890-01", iban: "PK36MEZN0001230104567890", bank: "Meezan Bank" },
 ];
 /** Demo logins. PINs are a convenience lock for a shared shop phone, not real security: with Supabase, use Auth + RLS. */
 export const DEFAULT_USERS: AppUser[] = [

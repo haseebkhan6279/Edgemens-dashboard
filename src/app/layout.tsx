@@ -7,10 +7,10 @@ const latin = Outfit({ variable: "--font-latin", subsets: ["latin"], weight: ["4
 const nastaliq = Noto_Nastaliq_Urdu({ variable: "--font-nastaliq", subsets: ["arabic"], weight: ["400", "600", "700"] });
 
 export const metadata: Metadata = {
-  title: "Cutting Shop – Salon Manager",
+  title: "Beauty Edge Mens Saloon",
   description: "Bookings, POS, payments, workers and reports for your barber shop",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: "Cutting Shop", statusBarStyle: "black-translucent" },
+  appleWebApp: { capable: true, title: "Beauty Edge", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
