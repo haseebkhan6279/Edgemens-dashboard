@@ -10,8 +10,7 @@ import { HOME } from "@/lib/permissions";
 import { useSettings, usersWithDemoPin, type AppUser } from "@/lib/shop";
 import { cloudEnabled } from "@/lib/supabase";
 import { useAuth } from "@/store/auth";
-import { useUi, useUiHydrated } from "@/store/ui";
-import { Languages, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { AccountScreen } from "./AccountScreen";
 import { useAccount } from "@/lib/cloud";
 
@@ -25,9 +24,6 @@ export function LoginScreen() {
   const [sel, setSel] = useState<AppUser | null>(null);
   const [pin, setPin] = useState("");
   const [shake, setShake] = useState(0);
-  const uiReady = useUiHydrated();
-  const langChosen = useUi((s) => s.langChosen);
-  const chooseLang = useUi((s) => s.chooseLang);
   const account = useAccount((s) => s.status);
 
   const press = (d: string) => {
@@ -42,23 +38,6 @@ export function LoginScreen() {
       else { setShake((n) => n + 1); toast.error(t("wrongPin")); setTimeout(() => setPin(""), 300); }
     }
   };
-
-  // First launch: ask for the language before anything else, in both scripts, and remember it.
-  if (uiReady && !langChosen) return (
-    <main className="flex min-h-dvh items-center justify-center bg-gray-50 p-4 dark:bg-gray-950">
-      <div className="w-full max-w-sm space-y-6 rounded-3xl bg-white p-6 text-center shadow-2xl dark:bg-gray-900">
-        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-gray-900 text-white dark:bg-white dark:text-gray-900"><Languages className="size-8" /></span>
-        <div>
-          <p className="font-urdu text-2xl leading-loose text-gray-900 dark:text-white" lang="ur" dir="rtl">اپنی زبان چنیں</p>
-          <p className="text-lg font-semibold text-gray-900 dark:text-white">Choose your language</p>
-        </div>
-        <div className="grid gap-3">
-          <button type="button" onClick={() => chooseLang("ur")} lang="ur" dir="rtl" className="font-urdu min-h-16 rounded-2xl bg-gray-900 text-2xl leading-loose font-semibold text-white active:scale-[0.98] dark:bg-white dark:text-gray-900">اردو</button>
-          <button type="button" onClick={() => chooseLang("en")} className="min-h-16 rounded-2xl border-2 border-gray-200 text-xl font-semibold text-gray-900 active:scale-[0.98] dark:border-gray-700 dark:text-white">English</button>
-        </div>
-      </div>
-    </main>
-  );
 
   // With the cloud on, the phone first signs in to the shop account (once); then staff pick name + PIN.
   if (account === "loading") return (
