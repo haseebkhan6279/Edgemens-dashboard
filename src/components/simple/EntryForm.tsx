@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
 
-const METHODS = ["cash", "jazzcash"] as const;
+import { PaidFrom, type OutMethod } from "./PaidFrom";
 const digits = (s: string) => s.replace(/\D/g, "");
 type Row = { workerId: string; amount: string; tip: string };
 
@@ -32,7 +32,7 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [picked, setPicked] = useState<Customer>();
-  const [method, setMethod] = useState<(typeof METHODS)[number]>("cash");
+  const [method, setMethod] = useState<OutMethod>("cash");
   // One row per worker who worked on this customer: their own amount and tip. No worker is picked in advance.
   const [rows, setRows] = useState<Row[]>([]);
   const [tried, setTried] = useState(false);
@@ -149,17 +149,7 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
           </div>
         ))}
 
-        <div>
-          <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("paidBy")}</p>
-          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={t("paidBy")}>
-            {METHODS.map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={method === m} onClick={() => setMethod(m)}
-                className={`min-h-12 rounded-xl border text-sm font-semibold transition ${method === m ? "border-gray-900 bg-gray-900 text-white dark:border-white dark:bg-white dark:text-gray-900" : "border-gray-200 text-gray-700 dark:border-gray-700 dark:text-gray-200"}`}>
-                {t(m)}
-              </button>
-            ))}
-          </div>
-        </div>
+        <PaidFrom incoming value={method} onChange={setMethod} />
 
         <Button className="min-h-14 w-full" onClick={save}>{t("save")} · {formatPKR(value + tipValue)}</Button>
       </div>
