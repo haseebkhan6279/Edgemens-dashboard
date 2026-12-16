@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarClock, ContactRound, Home, LayoutGrid, ShoppingCart, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useT, type TKey } from "@/lib/i18n";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { NAV, isActive } from "./nav";
@@ -25,22 +25,11 @@ const ALL_TABS: { href: string; label: TKey; icon: typeof Home }[] = SIMPLE_MODE
   { href: "/payments", label: "payments", icon: Wallet },
 ];
 
-const fabCls = "fixed end-4 bottom-[84px] z-40 flex min-h-14 items-center gap-2 rounded-full bg-gray-900 ps-5 pe-6 text-sm font-semibold text-white shadow-lift lg:hidden dark:bg-white dark:text-gray-900";
 
 export function BottomNav() {
   const path = usePathname();
   const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [fabHidden, setFabHidden] = useState(false);
-  useEffect(() => {
-    let last = window.scrollY;
-    const onScroll = () => {
-      const y = window.scrollY, atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
-      if (Math.abs(y - last) > 6) { setFabHidden(y > last && y > 80 && !atEnd); last = y; }
-    };
-    addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
-  }, []);
   const action = useMainActionStore((s) => s.action);
   const user = useCurrentUser();
   const role = user?.role ?? "owner";
@@ -55,15 +44,18 @@ export function BottomNav() {
 
   return (
     <>
-      {/* One floating button: the current page's main action (icon + word). Home has its own Sale button, so none there. */}
-      {action ? (
-        <motion.button type="button" onClick={action.run} whileTap={{ scale: 0.95 }} className={fabCls}
-          animate={{ y: fabHidden ? 120 : 0, opacity: fabHidden ? 0 : 1 }} transition={{ duration: 0.2 }} aria-hidden={fabHidden || undefined} tabIndex={fabHidden ? -1 : undefined}>
-          <action.icon className="size-6" />{action.label}
-        </motion.button>
-      ) : null}
 
       <nav aria-label="Bottom" className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-gray-200/80 bg-white/85 backdrop-blur-xl lg:hidden dark:border-gray-800 dark:bg-gray-900/85">
+        {/* The page's main action, docked above the tabs instead of floating over the page, so it never
+            covers amounts or buttons: the page scrolls behind it and its end always scrolls into view. */}
+        {action && (
+          <div className="px-3 pt-2">
+            <motion.button type="button" onClick={action.run} whileTap={{ scale: 0.98 }}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gray-900 text-sm font-semibold text-white shadow-sm dark:bg-white dark:text-gray-900">
+              <action.icon className="size-5" />{action.label}
+            </motion.button>
+          </div>
+        )}
         <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
           {tabs.map((tab) => {
             const active = tab.href === "#more" ? moreActive : isActive(path, tab.href);
