@@ -25,7 +25,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning className={`${latin.variable} ${nastaliq.variable} antialiased`}>
       <head><script dangerouslySetInnerHTML={{ __html: boot }} /></head>
-      <body className="min-h-dvh"><Providers>{children}</Providers></body>
+      <body className="min-h-dvh" suppressHydrationWarning><Providers>{children}</Providers></body>
     </html>
   );
 }

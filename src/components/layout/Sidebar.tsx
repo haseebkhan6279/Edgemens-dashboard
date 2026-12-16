@@ -33,7 +33,7 @@ export function Sidebar() {
         )}
       </div>
       <nav className="no-scrollbar flex-1 overflow-y-auto px-4 pb-6" aria-label="Main">
-        {GROUPS.map(([g, title]) => (
+        {GROUPS.filter(([g]) => NAV.some((n) => n.group === g && canAccess(role, n.href))).map(([g, title]) => (
           <div key={g} className="mt-5">
             {!collapsed && <p className="mb-2 px-3 text-[11px] font-semibold tracking-[0.12em] text-gray-500 uppercase">{t(title)}</p>}
             <ul className="space-y-1">

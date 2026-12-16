@@ -37,7 +37,7 @@ export function LoginScreen() {
     if (next.length === 4) {
       if (next === sel.pin) {
         login(sel.id); router.replace(HOME[sel.role]);
-        if (cloudEnabled && usersWithDemoPin([sel]).length) toast.warning(t("pinIsDemo"), { duration: 8000 });
+        if (cloudEnabled && usersWithDemoPin([sel]).length) toast.warning(t(sel.role === "owner" ? "pinIsDemo" : "askOwnerPin"), { duration: 8000 });
       }
       else { setShake((n) => n + 1); toast.error(t("wrongPin")); setTimeout(() => setPin(""), 300); }
     }

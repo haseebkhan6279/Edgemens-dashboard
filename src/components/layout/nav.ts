@@ -3,10 +3,11 @@ import {
   Scissors, Settings, ShoppingCart, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { TKey } from "@/lib/i18n";
+import { SIMPLE_MODE } from "@/lib/simple";
 
 export interface NavItem { href: string; label: TKey; icon: LucideIcon; group: "main" | "manage" | "system" }
 
-export const NAV: NavItem[] = [
+const FULL_NAV: NavItem[] = [
   { href: "/", label: "dashboard", icon: LayoutDashboard, group: "main" },
   { href: "/pos", label: "pos", icon: ShoppingCart, group: "main" },
   { href: "/bookings", label: "bookings", icon: CalendarClock, group: "main" },
@@ -20,5 +21,9 @@ export const NAV: NavItem[] = [
   { href: "/marketing", label: "marketing", icon: Megaphone, group: "system" },
   { href: "/settings", label: "settings", icon: Settings, group: "system" },
 ];
+
+/** Simple entry mode shows only these screens; the rest stay in the code. */
+const SIMPLE_PATHS = ["/", "/customers", "/workers", "/expenses", "/settings"];
+export const NAV: NavItem[] = SIMPLE_MODE ? FULL_NAV.filter((n) => SIMPLE_PATHS.includes(n.href)) : FULL_NAV;
 
 export const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));

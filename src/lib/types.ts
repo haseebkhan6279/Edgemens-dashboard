@@ -44,6 +44,8 @@ export interface Sale {
   total: number; paid: number; payments: SalePayment[]; status: PaymentStatus; createdAt: string;
   /** Loyalty points this sale earned (fixed when the sale is made). */
   points?: number;
+  /** Tip the customer gave; it goes in full to the worker who did the work. */
+  tip?: number;
 }
 export interface Expense {
   id: ID; category: ExpenseCategory; amount: number; date: string; method: PaymentMethod;
@@ -62,7 +64,10 @@ export interface Db {
   attendance: Attendance[]; leaves: Leave[]; advances: Advance[]; payouts: Payout[];
   recurring: RecurringExpense[]; stockMoves: StockMove[]; cashClosings: CashClosing[];
   coupons: Coupon[]; campaigns: Campaign[];
+  /** Cash in the drawer when the shop opened, one per day (older saved data may not have the list). */
+  openings?: Opening[];
 }
+export interface Opening { id: ID; date: string /* yyyy-mm-dd */; amount: number; setAt: string }
 
 export interface Attendance { id: ID; workerId: ID; date: string /* yyyy-mm-dd */; checkIn?: string; checkOut?: string }
 export type LeaveType = "casual" | "sick" | "unpaid";

@@ -3,16 +3,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarClock, ContactRound, Home, LayoutGrid, ShoppingCart, Wallet } from "lucide-react";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT, type TKey } from "@/lib/i18n";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { NAV, isActive } from "./nav";
 import { useMainActionStore } from "@/store/mainAction";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { canAccess } from "@/lib/permissions";
-import { Scissors } from "lucide-react";
+import { Receipt, Scissors } from "lucide-react";
+import { SIMPLE_MODE } from "@/lib/simple";
 
-const ALL_TABS: { href: string; label: TKey; icon: typeof Home }[] = [
+const ALL_TABS: { href: string; label: TKey; icon: typeof Home }[] = SIMPLE_MODE ? [
+  { href: "/", label: "home", icon: Home },
+  { href: "/customers", label: "customers", icon: ContactRound },
+  { href: "/workers", label: "workers", icon: Scissors },
+  { href: "/expenses", label: "expenses", icon: Receipt },
+] : [
   { href: "/", label: "home", icon: Home },
   { href: "/bookings", label: "bookings", icon: CalendarClock },
   { href: "/customers", label: "customers", icon: ContactRound },
@@ -25,10 +31,20 @@ export function BottomNav() {
   const path = usePathname();
   const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [fabHidden, setFabHidden] = useState(false);
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY, atEnd = window.innerHeight + y >= document.documentElement.scrollHeight - 80;
+      if (Math.abs(y - last) > 6) { setFabHidden(y > last && y > 80 && !atEnd); last = y; }
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
   const action = useMainActionStore((s) => s.action);
   const user = useCurrentUser();
   const role = user?.role ?? "owner";
-  const TABS = role === "cashier"
+  const TABS = SIMPLE_MODE ? ALL_TABS.filter((x) => canAccess(role, x.href)) : role === "cashier"
     ? [{ href: "/pos", label: "pos" as TKey, icon: ShoppingCart }, { href: "/payments", label: "payments" as TKey, icon: Wallet }]
     : role === "worker"
       ? [{ href: "/bookings", label: "bookings" as TKey, icon: CalendarClock }, { href: "/workers", label: "workers" as TKey, icon: Scissors }]
@@ -41,7 +57,8 @@ export function BottomNav() {
     <>
       {/* One floating button: the current page's main action (icon + word). Home has its own Sale button, so none there. */}
       {action ? (
-        <motion.button type="button" onClick={action.run} whileTap={{ scale: 0.95 }} className={fabCls}>
+        <motion.button type="button" onClick={action.run} whileTap={{ scale: 0.95 }} className={fabCls}
+          animate={{ y: fabHidden ? 120 : 0, opacity: fabHidden ? 0 : 1 }} transition={{ duration: 0.2 }} aria-hidden={fabHidden || undefined} tabIndex={fabHidden ? -1 : undefined}>
           <action.icon className="size-6" />{action.label}
         </motion.button>
       ) : null}

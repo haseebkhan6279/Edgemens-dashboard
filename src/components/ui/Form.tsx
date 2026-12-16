@@ -31,7 +31,7 @@ export function Button({ variant = "primary", className = "", loading, children,
   const v = {
     primary: "bg-brand-500 text-white hover:bg-brand-600 shadow-sm",
     ghost: "text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-white/5",
-    outline: "border border-gray-200 text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-white/5",
+    outline: "border border-gray-200 bg-white text-gray-700 shadow-[0_1px_2px_rgba(28,25,23,0.04)] hover:bg-gray-50 dark:bg-transparent dark:border-gray-700 dark:text-gray-200 dark:hover:bg-white/5",
     danger: "bg-rose-500 text-white hover:bg-rose-600",
   }[variant];
   return <button type="button" className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[.98] disabled:opacity-50 ${v} ${className}`} disabled={disabled || loading} aria-busy={loading || undefined} {...p}>{loading && <Loader2 className="size-5 animate-spin" aria-hidden />}{children}</button>;

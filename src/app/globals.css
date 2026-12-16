@@ -28,23 +28,43 @@
   --color-navy-900: #18181b;
   --color-navy-950: #0f0f11;
 
-  --color-gray-25: #fcfcfd;
-  --color-gray-50: #f9fafb;
-  --color-gray-100: #f2f4f7;
-  --color-gray-200: #e4e7ec;
-  --color-gray-300: #d0d5dd;
-  --color-gray-400: #98a2b3;
-  --color-gray-500: #667085;
-  --color-gray-600: #475467;
-  --color-gray-700: #344054;
-  --color-gray-800: #1d2939;
-  --color-gray-900: #101828;
-  --color-gray-950: #0c111d;
+  --color-gray-25: #fcfcfb;
+  --color-gray-50: #f7f7f5;
+  --color-gray-100: #f0efed;
+  --color-gray-200: #e5e4e1;
+  --color-gray-300: #d3d2ce;
+  --color-gray-400: #a2a19c;
+  --color-gray-500: #72716c;
+  --color-gray-600: #52514c;
+  --color-gray-700: #3a3935;
+  --color-gray-800: #262624;
+  --color-gray-900: #171716;
+  --color-gray-950: #0c0c0b;
   --color-gray-dark: #1a2231;
 
-  --shadow-soft: 0 1px 3px 0 rgb(16 24 40 / 0.06), 0 8px 24px -6px rgb(16 24 40 / 0.08);
+  --shadow-soft: 0 1px 2px 0 rgb(28 25 23 / 0.04), 0 8px 24px -8px rgb(28 25 23 / 0.08);
   --shadow-lift: 0 12px 32px -8px rgb(13 148 136 / 0.35);
 }
+
+/*
+ * Dark mode: neutral graphite instead of blue-grey, so it reads as calm and premium. Only the dark
+ * surface/border/muted-text shades change; light mode keeps its own greys.
+ */
+.dark {
+  --color-gray-400: #a1a1aa;
+  --color-gray-500: #85858f;
+  --color-gray-600: #5c5c66;
+  --color-gray-700: #2c2c31;
+  --color-gray-800: #1c1c20;
+  --color-gray-900: #131316;
+  --color-gray-950: #0a0a0c;
+  --color-gray-dark: #17171a;
+  --color-navy-900: #0d0d10;
+  --shadow-soft: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(0 0 0 / 0.6);
+}
+/* Light mode: warm off-white page with a faint teal glow at the top; cards stay pure white. */
+body { background-image: radial-gradient(1100px 520px at 75% -12%, rgb(13 148 136 / 0.10), transparent 70%), radial-gradient(900px 480px at -5% 105%, rgb(212 175 55 / 0.07), transparent 70%); background-attachment: fixed; }
+.dark body { background-image: radial-gradient(1200px 500px at 70% -10%, rgb(13 148 136 / 0.07), transparent 70%); background-attachment: fixed; }
 
 html { -webkit-tap-highlight-color: transparent; }
 body { @apply bg-gray-50 text-gray-800 dark:bg-gray-950 dark:text-gray-100 font-sans; }
@@ -91,17 +111,22 @@ html[lang="ur"] .truncate:not(.num) { padding-block: 0.15em; }
 /* Premium page header: faint grid with a soft brand glow (light) / subtle lines (dark). */
 .hero-grid {
   background-image:
-    radial-gradient(60% 120% at 85% 0%, rgb(13 148 136 / 0.12), transparent 60%),
-    radial-gradient(40% 100% at 55% 100%, rgb(34 211 238 / 0.08), transparent 60%),
-    linear-gradient(to right, rgb(15 23 42 / 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(15 23 42 / 0.045) 1px, transparent 1px);
+    radial-gradient(60% 130% at 88% 0%, rgb(13 148 136 / 0.20), transparent 62%),
+    radial-gradient(45% 110% at 40% 100%, rgb(212 175 55 / 0.14), transparent 62%),
+    linear-gradient(to right, rgb(28 25 23 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(28 25 23 / 0.04) 1px, transparent 1px);
   background-size: auto, auto, 32px 32px, 32px 32px;
 }
 .dark .hero-grid {
   background-image:
-    radial-gradient(60% 120% at 85% 0%, rgb(13 148 136 / 0.22), transparent 60%),
-    radial-gradient(40% 100% at 55% 100%, rgb(34 211 238 / 0.08), transparent 60%),
+    radial-gradient(60% 120% at 85% 0%, rgb(13 148 136 / 0.2), transparent 60%),
+    radial-gradient(40% 100% at 40% 100%, rgb(212 175 55 / 0.07), transparent 60%),
     linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
   background-size: auto, auto, 32px 32px, 32px 32px;
+}
+
+/* Popups are centered boxes on bigger screens: hide the strip the bottom sheet adds below itself for phones. */
+@media (min-width: 640px) {
+  [data-vaul-drawer][data-vaul-drawer-direction=bottom]::after { display: none; }
 }

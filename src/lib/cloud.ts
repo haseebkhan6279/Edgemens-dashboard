@@ -12,7 +12,7 @@ import type { Db } from "./types";
 
 /** The lists in Db that sync as records (everything except the version number). */
 export const KINDS = ["customers", "workers", "services", "bookings", "sales", "expenses", "products", "attendance", "leaves",
-  "advances", "payouts", "recurring", "stockMoves", "cashClosings", "coupons", "campaigns"] as const satisfies readonly (keyof Db)[];
+  "advances", "payouts", "recurring", "stockMoves", "cashClosings", "coupons", "campaigns", "openings"] as const satisfies readonly (keyof Db)[];
 type Kind = (typeof KINDS)[number] | "settings";
 
 export interface Change { kind: Kind; id: string; data: unknown | null }
@@ -57,8 +57,18 @@ export function startAccount() {
   };
   sb.auth.getSession().then(({ data }) => load(data.session?.user.email ?? undefined));
   sb.auth.onAuthStateChange((event, session) => {
-    if (event === "SIGNED_IN" || event === "SIGNED_OUT") { shopPromise = null; load(session?.user.email ?? undefined); }
+    // Supabase holds its auth lock while this runs; calling the database here (load → rpc) can wait on that
+    // lock forever. It also re-sends SIGNED_IN when the tab regains focus. So run load after the callback.
+    if (event === "SIGNED_IN" || event === "SIGNED_OUT") { shopPromise = null; setTimeout(() => load(session?.user.email ?? undefined), 0); }
   });
+  // Never leave the app on its loading screen: if the shop isn't known after 10s, use the one saved on this phone.
+  setTimeout(async () => {
+    if (useAccount.getState().status !== "loading") return;
+    const saved = await idbGet<string>(SHOP_KEY);
+    if (useAccount.getState().status !== "loading") return;
+    if (saved) useAccount.setState({ status: "ready", shopId: saved });
+    else useAccount.setState({ status: "error", error: "timeout" });
+  }, 10000);
 }
 
 // ---------- Queue of changes waiting to be pushed (kept on the phone) ----------

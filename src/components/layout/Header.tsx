@@ -117,6 +117,7 @@ function Notifications() {
   const { data: db } = useDb();
   const now = useNow();
   const { open, setOpen, ref } = usePopover();
+  const role = useCurrentUser()?.role ?? "owner";
   const items = useMemo(() => {
     if (!db || !now) return [];
     const day = ymd(now);
@@ -129,8 +130,8 @@ function Notifications() {
       { n: verif, key: "pendingVerif", href: "/payments?tab=verification", icon: ShieldCheck, tone: "text-brand-600" },
       { n: low, key: "lowStock", href: "/inventory", icon: Package, tone: "text-rose-600" },
       { n: bdays, key: "birthdaysToday", href: "/marketing?tab=birthdays", icon: Cake, tone: "text-pink-600" },
-    ] as const).filter((x) => x.n > 0);
-  }, [db, now]);
+    ] as const).filter((x) => x.n > 0 && canAccess(role, x.href.split("?")[0]));
+  }, [db, now, role]);
   const total = items.reduce((a, x) => a + x.n, 0);
   return (
     <div ref={ref} className="relative">

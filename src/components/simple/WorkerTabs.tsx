@@ -1,0 +1,148 @@
+"use client";
+import { ArrowDownLeft, Banknote, Check, CalendarCheck, HandCoins } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Card } from "@/components/ui/Card";
+import { Chip, DateInput } from "@/components/ui/Form";
+import { Avatar } from "@/components/ui/PageHeader";
+import { useMutations } from "@/lib/api";
+import { formatDate, formatPKR, formatTime } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+import { saleWorkerId } from "@/lib/simple";
+import type { Db } from "@/lib/types";
+import { ymd } from "@/lib/workers";
+
+const chosenCls = (on: boolean) => on
+  ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
+  : "border-dashed border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-300";
+
+/** Mark who came on any day, and see each worker's present / absent days for that month. */
+export function AttendanceTab({ db, now, readOnly }: { db: Db; now: Date; readOnly?: boolean }) {
+  const t = useT();
+  const { setPresent } = useMutations();
+  const today = ymd(now);
+  const [day, setDay] = useState(today);
+  const month = day.slice(0, 7);
+  // Days of the month that have passed so far (whole month for past months).
+  const daysSoFar = month === today.slice(0, 7) ? now.getDate() : new Date(+month.slice(0, 4), +month.slice(5, 7), 0).getDate();
+  const workers = db.workers.filter((w) => w.active);
+
+  return (
+    <div className="space-y-4">
+      <div className="w-48"><DateInput display={formatDate(`${day}T12:00:00`)} value={day} max={today} onChange={(e) => setDay(e.target.value || today)} aria-label={t("date")} /></div>
+      <Card className="divide-y divide-gray-100 dark:divide-gray-800">
+        {workers.map((w) => {
+          const mine = db.attendance.filter((a) => a.workerId === w.id && a.checkIn);
+          const present = mine.some((a) => a.date === day);
+          const days = mine.filter((a) => a.date.startsWith(month)).length;
+          return (
+            <div key={w.id} className="flex items-center gap-3 p-3 md:p-4">
+              <Avatar name={w.name} color={w.color} size={40} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium text-gray-900 dark:text-white">{w.name}</p>
+                <p className="text-xs text-gray-500">{t("presentAbsent", { p: days, a: Math.max(0, daysSoFar - days) })}</p>
+              </div>
+              <button type="button" disabled={readOnly} aria-pressed={present} onClick={() => setPresent(w.id, day, !present)}
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-default ${chosenCls(present)}`}>
+                {present ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{present ? t("presentToday") : t("notPresent")}
+              </button>
+            </div>
+          );
+        })}
+      </Card>
+    </div>
+  );
+}
+
+type Item = { id: string; at: string; workerId: string; kind: "work" | "taken" | "paid"; title: string; sub?: string; amount: number; share?: number; tip?: number };
+
+/** Everything for a month, per worker: each customer (share + tip), money taken, and payments. */
+export function HistoryTab({ db, now }: { db: Db; now: Date }) {
+  const t = useT();
+  const [which, setWhich] = useState<"this" | "last">("this");
+  const [workerId, setWorkerId] = useState<string>("all");
+  const ref = which === "this" ? now : new Date(now.getFullYear(), now.getMonth() - 1, 15);
+  const month = ymd(ref).slice(0, 7);
+  const workers = db.workers.filter((w) => w.active || db.sales.some((s) => saleWorkerId(s) === w.id));
+
+  const { items, sum } = useMemo(() => {
+    const inMonth = (iso: string) => ymd(new Date(iso)).startsWith(month);
+    // Only the workers this login may see (a worker login sees just themselves), then the chosen one.
+    const allowed = new Set(workers.map((w) => w.id));
+    const mine = (id?: string) => !!id && allowed.has(id) && (workerId === "all" || id === workerId);
+    const items: Item[] = [];
+    for (const s of db.sales) {
+      const wid = saleWorkerId(s);
+      if (!mine(wid) || !inMonth(s.createdAt)) continue;
+      const c = db.customers.find((x) => x.id === s.customerId);
+      items.push({ id: s.id, at: s.createdAt, workerId: wid!, kind: "work", title: c?.name ?? t("walkIn"), sub: s.payments.map((p) => t(p.method)).join(" + "), amount: s.paid, share: s.items.reduce((a, i) => a + i.commission, 0), tip: s.tip ?? 0 });
+    }
+    for (const a of db.advances) if (mine(a.workerId) && a.date.startsWith(month)) items.push({ id: a.id, at: `${a.date}T12:00:00`, workerId: a.workerId, kind: "taken", title: t("moneyTaken"), sub: a.note, amount: a.amount });
+    for (const p of db.payouts) if (mine(p.workerId) && inMonth(p.paidAt)) items.push({ id: p.id, at: p.paidAt, workerId: p.workerId, kind: "paid", title: t("payouts"), amount: p.net });
+    items.sort((a, b) => b.at.localeCompare(a.at));
+    const sum = items.reduce((acc, i) => {
+      if (i.kind === "work") { acc.customers++; acc.share += i.share ?? 0; acc.tips += i.tip ?? 0; }
+      else if (i.kind === "taken") acc.taken += i.amount; else acc.paid += i.amount;
+      return acc;
+    }, { customers: 0, share: 0, tips: 0, taken: 0, paid: 0 });
+    return { items, sum };
+  }, [db, month, workerId, workers, t]);
+  const name = (id: string) => db.workers.find((w) => w.id === id)?.name ?? "";
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2">
+        <Chip active={which === "this"} onClick={() => setWhich("this")}>{t("month")}</Chip>
+        <Chip active={which === "last"} onClick={() => setWhich("last")}>{t("lastMonth")}</Chip>
+      </div>
+      <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+        {workers.length > 1 && <Chip active={workerId === "all"} onClick={() => setWorkerId("all")}>{t("all")}</Chip>}
+        {workers.map((w) => <Chip key={w.id} active={workerId === w.id} onClick={() => setWorkerId(w.id)}>{w.name}</Chip>)}
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <Stat label={t("customersN", { n: sum.customers })} value={formatPKR(sum.share)} hint={t("workerShare")} />
+        <Stat label={t("tips")} value={formatPKR(sum.tips)} />
+        <Stat label={t("moneyTaken")} value={formatPKR(sum.taken)} />
+        <Stat label={t("payouts")} value={formatPKR(sum.paid)} />
+      </div>
+
+      <Card className="p-2 md:p-3">
+        {items.length === 0 ? <p className="py-10 text-center text-sm text-gray-500">{t("noData")}</p> : (
+          <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+            {items.map((i) => {
+              const Icon = i.kind === "work" ? ArrowDownLeft : i.kind === "taken" ? HandCoins : Banknote;
+              const tone = i.kind === "work" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300" : i.kind === "taken" ? "bg-rose-50 text-rose-600 dark:bg-rose-500/10 dark:text-rose-300" : "bg-gray-100 text-gray-700 dark:bg-white/5 dark:text-gray-300";
+              return (
+                <li key={i.id} className="flex items-center gap-3 px-2 py-2.5">
+                  <span className={`grid size-9 shrink-0 place-items-center rounded-lg ${tone}`}><Icon className="size-[18px]" /></span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-gray-900 dark:text-white">{i.title}</p>
+                    <p className="num truncate text-xs text-gray-500">{formatDate(i.at)}{i.kind === "work" ? ` · ${formatTime(i.at)}` : ""}{workerId === "all" ? ` · ${name(i.workerId)}` : ""}{i.sub ? ` · ${i.sub}` : ""}</p>
+                  </div>
+                  <div className="text-end">
+                    {i.kind === "work" ? (
+                      <>
+                        <p className="num text-sm font-semibold text-gray-900 dark:text-white">{formatPKR(i.share ?? 0)}{i.tip ? ` + ${formatPKR(i.tip)}` : ""}</p>
+                        <p className="num text-xs text-gray-500">{t("workDone")} {formatPKR(i.amount)}</p>
+                      </>
+                    ) : <p className={`num text-sm font-semibold ${i.kind === "taken" ? "text-rose-600 dark:text-rose-400" : "text-gray-900 dark:text-white"}`}>{i.kind === "taken" ? "−" : ""}{formatPKR(i.amount)}</p>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <Card className="p-3 md:p-4">
+      <p className="truncate text-xs text-gray-500">{label}</p>
+      <p className="num mt-1 text-lg font-semibold text-gray-900 dark:text-white">{value}</p>
+      {hint && <p className="truncate text-xs text-gray-400">{hint}</p>}
+    </Card>
+  );
+}

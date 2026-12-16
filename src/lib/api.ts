@@ -41,7 +41,11 @@ export async function fetchDb(): Promise<Db> {
     cache = saved && saved.coupons ? derive(migrate(saved)) : cloudEnabled ? EMPTY : derive(generateSeed(new Date()));
     if (saved && cache !== saved) { persistDb(cache); enqueue(diff(saved, cache)); }
     if (!saved && !cloudEnabled) persistDb(cache);
-    if (cloudEnabled) await syncFromCloud(saved ? undefined : generateSeed(new Date())).catch(() => {});
+    if (cloudEnabled) {
+      // Never leave the screens loading on a slow sync: show what this phone has, sync in the background.
+      const sync = syncFromCloud(saved ? undefined : generateSeed(new Date())).catch(() => false);
+      await Promise.race([sync, delay(saved ? 0 : 6000)]);
+    }
   }
   return cache;
 }
@@ -78,7 +82,9 @@ export function resetCache() { cache = null; }
 /** Background sync: pushes and pulls, then refreshes the screens if anything arrived. */
 export async function syncNow(qc: QueryClient) {
   if (!cloudEnabled || !cache) return;
-  if (await syncFromCloud()) qc.setQueryData(["db"], cache);
+  await syncFromCloud();
+  // Also catches data from a slow first sync that finished after the screens loaded.
+  if (qc.getQueryData(["db"]) !== cache) qc.setQueryData(["db"], cache);
 }
 
 /** Starts over with fresh demo data (on the cloud too: old records are removed, new ones added). */
@@ -209,6 +215,14 @@ export function useMutations() {
     addLeave: (l: Leave) => apply((db) => ({ ...db, leaves: [l, ...db.leaves] })),
     deleteLeave: (id: string) => apply((db) => ({ ...db, leaves: db.leaves.filter((l) => l.id !== id) })),
     addAdvance: (a: Advance) => apply((db) => ({ ...db, advances: [a, ...db.advances] })),
+    /** Removes a mistaken advance (only one not yet settled in a payout). */
+    deleteAdvance: (id: string) => apply((db) => ({ ...db, advances: db.advances.filter((a) => a.id !== id || !!a.payoutId) })),
+    /** Marks a worker present (or not) for a day. */
+    setPresent: (workerId: string, date: string, present: boolean) => apply((db) => {
+      const has = db.attendance.some((a) => a.workerId === workerId && a.date === date);
+      if (present === has) return db;
+      return { ...db, attendance: present ? [...db.attendance, { id: uid("at"), workerId, date, checkIn: new Date().toISOString() }] : db.attendance.filter((a) => !(a.workerId === workerId && a.date === date)) };
+    }),
     /** Settles a worker for a period: records the payout and marks the deducted advances. */
     payWorker: (p: Payout, advanceIds: string[]) => apply((db) => ({
       ...db, payouts: [p, ...db.payouts],
@@ -238,6 +252,8 @@ export function useMutations() {
     redeemPoints: (customerId: string, points: number, coupon: Coupon) => apply((db) => ({
       ...db, coupons: [{ ...coupon, customerId, pointsSpent: points, openingUsed: 0, used: 0 }, ...db.coupons],
     })),
+    /** Morning cash for a day. One record per day (same id on every phone), so phones never double it. */
+    setOpening: (date: string, amount: number) => apply((db) => ({ ...db, openings: [{ id: `op-${date}`, date, amount, setAt: new Date().toISOString() }, ...(db.openings ?? []).filter((o) => o.date !== date)] })),
     saveClosing: (c: CashClosing) => apply((db) => ({ ...db, cashClosings: [c, ...db.cashClosings.filter((x) => x.date !== c.date)] })),
     setBookingStatus: (id: string, status: Booking["status"]) =>
       apply((db) => ({ ...db, bookings: db.bookings.map((b) => (b.id === id ? { ...b, status } : b)) })),

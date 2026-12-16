@@ -4,7 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { useAuthHydrated } from "@/store/auth";
 import { useCurrentUser } from "@/lib/useCurrentUser";
-import { canAccess } from "@/lib/permissions";
+import { canAccess, HOME } from "@/lib/permissions";
+import { Button } from "@/components/ui/Form";
 import { useT } from "@/lib/i18n";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/Card";
@@ -27,7 +28,7 @@ function PageTransition({ children }: { children: ReactNode }) {
   const signedOut = account === "signedOut" || account === "error";
   useEffect(() => { if (hydrated && (!user || signedOut)) router.replace("/login"); }, [hydrated, user, signedOut, router]);
   if (!hydrated || !user || signedOut || account === "loading") return <main className={mainCls}><Skeleton className="h-40 w-full rounded-2xl" /></main>;
-  if (!canAccess(user.role, path)) return <main className={mainCls}><EmptyState title={t("noAccess")} /></main>;
+  if (!canAccess(user.role, path)) return <main className={mainCls}><EmptyState title={t("noAccess")} action={<Button onClick={() => router.replace(HOME[user.role])}>{t("goTo", { page: t(HOME[user.role] === "/workers" ? "workers" : "dashboard") })}</Button>} /></main>;
   return (
     <motion.main key={path} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }} className={mainCls}>
       {children}
