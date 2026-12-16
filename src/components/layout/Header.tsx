@@ -1,5 +1,5 @@
 "use client";
-import { AlertTriangle, Bell, Cake, CheckCircle2, Languages, LogOut, Menu, Moon, Package, Search, ShieldCheck, Sun, WifiOff } from "lucide-react";
+import { AlertTriangle, Bell, Cake, CheckCircle2, LogOut, Menu, Moon, Package, Search, ShieldCheck, Sun, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -35,7 +35,7 @@ const panel = "absolute end-0 top-full z-50 mt-2 rounded-2xl border border-gray-
 
 export function Header() {
   const t = useT();
-  const { theme, toggleTheme, lang, setLang, toggleSidebar } = useUi();
+  const { theme, toggleTheme, toggleSidebar } = useUi();
   const online = useOnline();
   const pending = useOutbox((s) => s.pending.length);
   const shopName = useSettings((s) => s.shop.name);
@@ -57,10 +57,6 @@ export function Header() {
               <WifiOff className="size-4" /><span className="hidden sm:inline">{!online ? t("offline") : `${pending} ${t("pendingSync")}`}</span>
             </span>
           )}
-          <IconButton label={t("language")} onClick={() => setLang(lang === "en" ? "ur" : "en")}>
-            <Languages className="size-5" />
-            <span className="num absolute -end-1 -bottom-1 rounded-full bg-gray-900 px-1 text-[9px] font-bold text-white dark:bg-white dark:text-gray-900">{lang === "en" ? "EN" : "UR"}</span>
-          </IconButton>
           <IconButton label={t("theme")} onClick={toggleTheme}>
               {theme === "dark" ? <Sun className="size-5" /> : <Moon className="size-5" />}
             </IconButton>

@@ -15,8 +15,7 @@ import { useT, type TKey } from "@/lib/i18n";
 import type { Expense } from "@/lib/types";
 import { PaidFrom } from "@/components/simple/PaidFrom";
 import { ymd } from "@/lib/workers";
-import { useCurrentUser } from "@/lib/useCurrentUser";
-import { can } from "@/lib/permissions";
+import { usePerms } from "@/lib/useCurrentUser";
 import { CAT_ICON, EXPENSE_CATEGORIES } from "./meta";
 
 const schema = z.object({
@@ -31,7 +30,7 @@ type In = z.input<typeof schema>; type Out = z.output<typeof schema>;
 export function ExpenseForm({ open, onOpenChange, expense }: { open: boolean; onOpenChange: (o: boolean) => void; expense?: Expense }) {
   const t = useT();
   const { saveExpense, deleteExpense } = useMutations();
-  const mayDelete = can.deleteEntries(useCurrentUser()?.role ?? "owner");
+  const { mayChange } = usePerms();
   const remove = async (e: Expense) => {
     if (!(await confirmAsk({ title: t("askDeleteExpense"), body: `${t(e.category as TKey)} · ${formatPKR(e.amount)}`, yes: t("yesDelete") }))) return;
     deleteExpense(e.id); onOpenChange(false);
@@ -85,7 +84,7 @@ export function ExpenseForm({ open, onOpenChange, expense }: { open: boolean; on
           </Field>
         </div>
         <div className="flex gap-3 sm:col-span-2">
-          {expense && mayDelete && <Button variant="outline" className="text-rose-600" onClick={() => remove(expense)}><Trash2 className="size-5" />{t("delete")}</Button>}
+          {expense && mayChange(expense.date) &&<Button variant="outline" className="text-rose-600" onClick={() => remove(expense)}><Trash2 className="size-5" />{t("delete")}</Button>}
           <Button variant="outline" className="flex-1" onClick={() => onOpenChange(false)}>{t("cancel")}</Button>
           <Button type="submit" className="flex-1">{t("save")}</Button>
         </div>

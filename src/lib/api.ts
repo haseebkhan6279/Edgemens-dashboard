@@ -165,6 +165,11 @@ export function useMutations() {
       stockMoves: [...sale.items.filter((i) => i.productId).map((i) => ({ id: uid("sm"), productId: i.productId!, type: "sale" as const, qty: -i.qty, date: sale.createdAt, note: sale.receiptNo })), ...db.stockMoves],
       bookings: bookingId ? db.bookings.map((b) => (b.id === bookingId ? { ...b, status: "completed", saleId: sale.id } : b)) : db.bookings,
     })); },
+    /** Fixes a saved entry (same id, receipt no. and time): customer, workers, amounts, tips, cash / JazzCash. */
+    updateSale: (sale: Sale) => apply((db) => ({
+      ...db,
+      sales: db.sales.map((s) => (s.id === sale.id ? { ...sale, points: sale.customerId ? Math.floor(sale.paid / 100) * SHOP.loyaltyPer100 : 0 } : s)),
+    })),
     /** Exact reverse of addSale (for Undo right after a mistake). Stock, points and coupon use follow by themselves. */
     voidSale: (saleId: string) => apply((db) => {
       const sale = db.sales.find((s) => s.id === saleId);
@@ -222,6 +227,17 @@ export function useMutations() {
       const has = db.attendance.some((a) => a.workerId === workerId && a.date === date);
       if (present === has) return db;
       return { ...db, attendance: present ? [...db.attendance, { id: uid("at"), workerId, date, checkIn: new Date().toISOString() }] : db.attendance.filter((a) => !(a.workerId === workerId && a.date === date)) };
+    }),
+    /**
+     * Check-in / check-out times for a worker on a day ("HH:MM", local). null clears that time;
+     * clearing check-in removes the day (absent).
+     */
+    setAttendanceTime: (workerId: string, date: string, field: "checkIn" | "checkOut", hm: string | null) => apply((db) => {
+      const iso = hm ? new Date(`${date}T${hm}:00`).toISOString() : undefined;
+      const has = db.attendance.find((a) => a.workerId === workerId && a.date === date);
+      if (field === "checkIn" && !iso) return { ...db, attendance: db.attendance.filter((a) => a !== has) };
+      if (!has) return iso && field === "checkIn" ? { ...db, attendance: [...db.attendance, { id: uid("at"), workerId, date, checkIn: iso }] } : db;
+      return { ...db, attendance: db.attendance.map((a) => (a === has ? { ...a, [field]: iso } : a)) };
     }),
     /** Settles a worker for a period: records the payout and marks the deducted advances. */
     payWorker: (p: Payout, advanceIds: string[]) => apply((db) => ({

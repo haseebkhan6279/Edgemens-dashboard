@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDownLeft, Banknote, Check, CalendarCheck, HandCoins } from "lucide-react";
+import { ArrowDownLeft, Banknote, CalendarCheck, HandCoins, LogOut, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
 import { Chip, DateInput } from "@/components/ui/Form";
@@ -10,6 +10,7 @@ import { useT } from "@/lib/i18n";
 import { saleWorkerIds, workerPart } from "@/lib/simple";
 import type { Db } from "@/lib/types";
 import { ymd } from "@/lib/workers";
+import { usePerms } from "@/lib/useCurrentUser";
 
 const chosenCls = (on: boolean) => on
   ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300"
@@ -18,7 +19,7 @@ const chosenCls = (on: boolean) => on
 /** Mark who came on any day, and see each worker's present / absent days for that month. */
 export function AttendanceTab({ db, now, readOnly }: { db: Db; now: Date; readOnly?: boolean }) {
   const t = useT();
-  const { setPresent } = useMutations();
+  const { mayChange } = usePerms();
   const today = ymd(now);
   const [day, setDay] = useState(today);
   const month = day.slice(0, 7);
@@ -32,19 +33,15 @@ export function AttendanceTab({ db, now, readOnly }: { db: Db; now: Date; readOn
       <Card className="divide-y divide-gray-100 dark:divide-gray-800">
         {workers.map((w) => {
           const mine = db.attendance.filter((a) => a.workerId === w.id && a.checkIn);
-          const present = mine.some((a) => a.date === day);
           const days = mine.filter((a) => a.date.startsWith(month)).length;
           return (
-            <div key={w.id} className="flex items-center gap-3 p-3 md:p-4">
+            <div key={w.id} className="flex flex-wrap items-center gap-3 p-3 md:p-4">
               <Avatar name={w.name} color={w.color} size={40} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-gray-900 dark:text-white">{w.name}</p>
                 <p className="text-xs text-gray-500">{t("presentAbsent", { p: days, a: Math.max(0, daysSoFar - days) })}</p>
               </div>
-              <button type="button" disabled={readOnly} aria-pressed={present} onClick={() => setPresent(w.id, day, !present)}
-                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition disabled:cursor-default ${chosenCls(present)}`}>
-                {present ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{present ? t("presentToday") : t("notPresent")}
-              </button>
+              <AttendanceTimes db={db} workerId={w.id} date={day} today={today} canEdit={!readOnly && mayChange(`${day}T12:00:00`)} className="w-full sm:w-auto sm:min-w-72" />
             </div>
           );
         })}
@@ -148,5 +145,50 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
       <p className="num mt-1 text-lg font-semibold text-gray-900 dark:text-white">{value}</p>
       {hint && <p className="truncate text-xs text-gray-400">{hint}</p>}
     </Card>
+  );
+}
+
+const hhmm = (iso?: string) => { if (!iso) return ""; const d = new Date(iso); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+const nowHm = () => hhmm(new Date().toISOString());
+
+/**
+ * A worker's attendance for one day: Check in / Check out buttons that note the time now, and the noted
+ * times, which can be corrected by whoever may change that day (today: staff; older days: the main owner).
+ */
+export function AttendanceTimes({ db, workerId, date, today, canEdit, className = "" }: { db: Db; workerId: string; date: string; today: string; canEdit: boolean; className?: string }) {
+  const t = useT();
+  const { setAttendanceTime } = useMutations();
+  const a = db.attendance.find((x) => x.workerId === workerId && x.date === date && x.checkIn);
+  // On today the button stamps the time now; on an older day it starts at shop opening time, then the time is corrected.
+  const stamp = (field: "checkIn" | "checkOut") => setAttendanceTime(workerId, date, field, date === today ? nowHm() : field === "checkIn" ? "10:00" : "22:00");
+  const timeBox = (field: "checkIn" | "checkOut", label: string, value: string) => (
+    <label className="flex min-h-11 flex-1 items-center justify-between gap-2 rounded-xl border border-gray-200 px-3 text-sm dark:border-gray-700">
+      <span className="text-gray-500">{label}</span>
+      {canEdit
+        ? <input type="time" value={value} onChange={(e) => setAttendanceTime(workerId, date, field, e.target.value || null)} aria-label={label} className="num bg-transparent font-semibold text-gray-900 outline-none dark:text-white" />
+        : <span className="num font-semibold text-gray-900 dark:text-white">{value ? formatTime(new Date(`${date}T${value}:00`).toISOString()) : "—"}</span>}
+    </label>
+  );
+
+  if (!a) return (
+    <button type="button" disabled={!canEdit} onClick={() => stamp("checkIn")}
+      className={`flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition disabled:cursor-default ${chosenCls(false)} ${className}`}>
+      <CalendarCheck className="size-5" />{canEdit ? t("checkIn") : t("notPresent")}
+    </button>
+  );
+  return (
+    <div className={`flex flex-wrap gap-2 ${className}`}>
+      {timeBox("checkIn", t("checkIn"), hhmm(a.checkIn))}
+      {a.checkOut || !canEdit ? timeBox("checkOut", t("checkOut"), hhmm(a.checkOut)) : (
+        <button type="button" onClick={() => stamp("checkOut")}
+          className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-gray-900 px-3 text-sm font-semibold text-white dark:bg-white dark:text-gray-900">
+          <LogOut className="size-4" />{t("checkOut")}
+        </button>
+      )}
+      {canEdit && (
+        <button type="button" onClick={() => setAttendanceTime(workerId, date, "checkIn", null)} aria-label={t("markAbsent")} title={t("markAbsent")}
+          className="grid min-h-11 w-11 place-items-center rounded-xl text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"><X className="size-4" /></button>
+      )}
+    </div>
   );
 }

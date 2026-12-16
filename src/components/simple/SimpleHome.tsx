@@ -1,5 +1,5 @@
 "use client";
-import { Crown, Sunrise, Wallet, Landmark, CalendarDays, CalendarRange, CalendarClock, ArrowDownLeft, ArrowUpRight, Banknote, HandCoins, PiggyBank, Receipt, Smartphone, Trash2, UserPlus, Users } from "lucide-react";
+import { Crown, Sunrise, Wallet, Landmark, CalendarDays, CalendarRange, CalendarClock, ArrowDownLeft, ArrowUpRight, Banknote, HandCoins, PiggyBank, Receipt, Smartphone, Pencil, Trash2, UserPlus, Users } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ExpenseForm } from "@/components/expenses/ExpenseForm";
@@ -15,7 +15,8 @@ import { useT, type TKey } from "@/lib/i18n";
 import { useSettings } from "@/lib/shop";
 import { periodBounds, periodSummary, saleWorkerId, saleWorkerIds } from "@/lib/simple";
 import { useNow } from "@/lib/useNow";
-import { useCurrentUser } from "@/lib/useCurrentUser";
+import type { Expense, Sale } from "@/lib/types";
+import { usePerms } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
 import { ymd } from "@/lib/workers";
 import { EntryForm } from "./EntryForm";
@@ -31,6 +32,8 @@ export function SimpleHome() {
   const [openingInput, setOpeningInput] = useState("");
   const shopName = useSettings((s) => s.shop.name);
   const [picked, setDay] = useState<string>();
+  const [editSale, setEditSale] = useState<Sale>();
+  const [editExpense, setEditExpense] = useState<Expense>();
   const [sheet, setSheet] = useState<"entry" | "expense" | "money" | "owner" | "opening" | null>(null);
   const today = now ? ymd(now) : "";
   const day = picked ?? today;
@@ -42,10 +45,11 @@ export function SimpleHome() {
 
   const customer = (id?: string) => db?.customers.find((c) => c.id === id);
   const worker = (id?: string) => db?.workers.find((w) => w.id === id);
-  const role = useCurrentUser()?.role ?? "owner";
-  const mayDelete = can.deleteEntries(role), mayAdvance = can.giveAdvance(role), isOwner = role === "owner";
-  // Only the owner and manager may remove an entry, and only one made today.
-  const isToday = (iso: string) => mayDelete && ymd(new Date(iso)) === today;
+  const { role, boss, mayChange } = usePerms();
+  // Owner and manager both record money the owner took (the manager often hands it over).
+  const mayAdvance = can.giveAdvance(role), isOwner = role === "owner" || role === "manager";
+  // Subhan may remove any entry; the manager only today's; a view-only owner none.
+  const isToday = (iso: string) => mayChange(iso);
 
   const out = v ? [
     ...v.expenses.map((e) => ({ id: e.id, kind: "expense" as const, label: t(e.category as TKey), note: e.note, amount: e.amount, at: e.date })),
@@ -98,14 +102,14 @@ export function SimpleHome() {
       {/* Morning cash: counted when the shop opens. Anyone can enter it once; only the owner can change it later. */}
       {v && (() => {
         const startDay = range?.from ?? day;
-        const mayChange = !v.opening || can.editAmounts(role);
+        const mayEditOpening = !v.opening ? mayChange(`${startDay}T12:00:00`) || boss : boss;
         return (
           <div className={`flex flex-wrap items-center gap-3 rounded-2xl border px-4 py-3 ${v.opening ? "border-gray-200/80 bg-white dark:border-white/[0.06] dark:bg-gray-900" : "border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10"}`}>
             <Sunrise className={`size-5 shrink-0 ${v.opening ? "text-gray-400" : "text-amber-600 dark:text-amber-300"}`} />
             <p className="min-w-0 flex-1 text-sm text-gray-700 dark:text-gray-200">
               {v.opening ? <>{t("openingCash")} <span className="num font-semibold text-gray-900 dark:text-white">{formatPKR(v.opening.amount)}</span>{many && <span className="num text-gray-500"> · {formatDate(`${startDay}T12:00:00`)}</span>}</> : t("openingNotSet")}
             </p>
-            {mayChange && startDay <= today && (
+            {mayEditOpening && startDay <= today && (
               <Button variant={v.opening ? "outline" : "primary"} onClick={() => { setOpeningInput(v.opening ? String(v.opening.amount) : ""); setSheet("opening"); }}>
                 <Sunrise className="size-4" />{v.opening ? t("changeOpening") : t("setOpening")}
               </Button>
@@ -143,6 +147,11 @@ export function SimpleHome() {
                       <p className="text-xs text-gray-500">{s.payments.map((p) => t(p.method)).join(" + ")}{s.tip ? ` · ${t("tips")} ${formatPKR(s.tip)}` : ""}</p>
                     </div>
                     {isToday(s.createdAt) && (
+                      <button type="button" aria-label={t("edit")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5" onClick={() => setEditSale(s)}>
+                        <Pencil className="size-4" />
+                      </button>
+                    )}
+                    {isToday(s.createdAt) && (
                       <button type="button" aria-label={t("delete")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
                         onClick={async () => { if (await confirmAsk({ title: t("askDeleteEntry"), body: `${c?.name ?? ""} · ${formatPKR(s.paid)}`, yes: t("yesDelete"), danger: true })) { voidSale(s.id); toast(t("deleted")); } }}>
                         <Trash2 className="size-4" />
@@ -166,6 +175,11 @@ export function SimpleHome() {
                     {(x.note || many) && <p className="truncate text-xs text-gray-500">{many && <span className="num">{formatDate(x.at)}</span>}{many && x.note ? " · " : ""}{x.note}</p>}
                   </div>
                   <p className="num font-semibold text-rose-600 dark:text-rose-400">−{formatPKR(x.amount)}</p>
+                  {isToday(x.at) && x.kind === "expense" && (
+                    <button type="button" aria-label={t("edit")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5" onClick={() => setEditExpense(v?.expenses.find((e) => e.id === x.id))}>
+                      <Pencil className="size-4" />
+                    </button>
+                  )}
                   {isToday(x.at) && x.kind !== "payout" && !("locked" in x && x.locked) && (
                     <button type="button" aria-label={t("delete")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
                       onClick={async () => { if (await confirmAsk({ title: t("askDeleteMoney"), body: `${x.label} · ${formatPKR(x.amount)}`, yes: t("yesDelete"), danger: true })) { if (x.kind === "expense") deleteExpense(x.id); else deleteAdvance(x.id); toast(t("deleted")); } }}>
@@ -188,6 +202,8 @@ export function SimpleHome() {
         </div>
       </BottomSheet>
       {db && <EntryForm db={db} open={sheet === "entry"} onOpenChange={(o) => setSheet(o ? "entry" : null)} />}
+      {db && editSale && <EntryForm key={editSale.id} db={db} sale={editSale} open onOpenChange={(o) => !o && setEditSale(undefined)} />}
+      <ExpenseForm open={!!editExpense} expense={editExpense} onOpenChange={(o) => !o && setEditExpense(undefined)} />
       {db && mayAdvance && <MoneyTakenForm db={db} open={sheet === "money"} onOpenChange={(o) => setSheet(o ? "money" : null)} />}
       {isOwner && <OwnerTookForm open={sheet === "owner"} onOpenChange={(o) => setSheet(o ? "owner" : null)} />}
       {now && <ExpenseForm open={sheet === "expense"} onOpenChange={(o) => setSheet(o ? "expense" : null)} />}

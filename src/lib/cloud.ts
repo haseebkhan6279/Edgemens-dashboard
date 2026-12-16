@@ -2,7 +2,7 @@
 import { create } from "zustand";
 import { idbGet, idbSet } from "./idb";
 import { supabase, cloudEnabled } from "./supabase";
-import { useSettings } from "./shop";
+import { useSettings, withShopStaff } from "./shop";
 import type { Db } from "./types";
 
 /**
@@ -182,6 +182,9 @@ function applyingRemoteSettings(d: SettingsData) {
   applyingRemote = true;
   useSettings.setState({ shop: d.shop, accounts: d.accounts, users: d.users });
   applyingRemote = false;
+  // Older shops get Subhan / Umer / Inam once; set outside applyingRemote so the change is sent back up.
+  const users = withShopStaff(d.users);
+  if (users !== d.users) useSettings.setState({ users });
 }
 /** Queues the settings whenever they change on this phone. */
 export function watchSettings() {

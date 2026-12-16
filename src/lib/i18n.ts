@@ -2,6 +2,11 @@
 import { useUi } from "@/store/ui";
 
 const en = {
+  editEntry: "Fix this entry",
+  markAbsent: "Remove (absent)",
+  viewOnly: "Today only (can change today's entries, not older days)", viewOnlyNotice: "Only the main owner (Subhan) can change settings.",
+  mr_title: "Month-end report", mr_customers: "{n} customers", mr_expenses: "Expenses (every item)", mr_workers: "Worker pay (salary)", mr_paid: "Paid",
+  mr_profit: "Profit this month", mr_loss: "Loss this month", mr_profitHint: "Money in − expenses − worker pay", mr_ownerNote: "Owner took {a} this month (not a shop expense). Left after that: {b}",
   appName: "Cutting Shop", tagline: "Salon Manager",
   home: "Home", dashboard: "Dashboard", bookings: "Bookings", customers: "Customers", payments: "Payments", more: "More",
   pos: "Sales / POS", services: "Services", workers: "Workers", expenses: "Spending", inventory: "Stock",
@@ -100,6 +105,11 @@ const en = {
 };
 
 const ur: typeof en = {
+  editEntry: "اندراج درست کریں",
+  markAbsent: "ہٹائیں (غیر حاضر)",
+  viewOnly: "صرف آج (آج کے اندراج بدل سکتے ہیں، پرانے دن نہیں)", viewOnlyNotice: "صرف دیکھنے کی اجازت: سیٹنگز صرف اصل مالک بدل سکتا ہے۔",
+  mr_title: "مہینے کے آخر کی رپورٹ", mr_customers: "{n} گاہک", mr_expenses: "خرچے (ہر ایک)", mr_workers: "کاریگروں کی تنخواہ", mr_paid: "دیے",
+  mr_profit: "اس مہینے کا منافع", mr_loss: "اس مہینے کا نقصان", mr_profitHint: "آمدن − خرچے − کاریگروں کو دیا", mr_ownerNote: "مالک نے اس مہینے {a} لیے (دکان کا خرچہ نہیں)۔ اس کے بعد بچا: {b}",
   appName: "کٹنگ شاپ", tagline: "سیلون مینیجر",
   home: "ہوم", dashboard: "ڈیش بورڈ", bookings: "بکنگز", customers: "گاہک", payments: "ادائیگیاں", more: "مزید",
   pos: "سیل / پی او ایس", services: "سروسز", workers: "کاریگر", expenses: "خرچے", inventory: "اسٹاک",

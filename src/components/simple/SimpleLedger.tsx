@@ -165,6 +165,7 @@ export function SimpleLedger() {
             </div>
           </Card>
           <p className="text-xs text-gray-500 print:hidden">{t("lg_tapDay")}</p>
+          <MonthReport t={t} s={monthly.total} workerName={workerName} />
         </>
       ) : null}
     </div>
@@ -185,5 +186,91 @@ function Balances({ t, openCash, openAccount, totalIn, totalOut, closeCash, clos
       <div className={box}><p className="text-xs text-gray-500">{t("moneyOut")}</p><p className="num mt-1 font-semibold text-rose-600 dark:text-rose-400">− {formatPKR(totalOut)}</p></div>
       <div className="rounded-2xl bg-gray-900 p-4 text-white dark:bg-white dark:text-gray-900"><p className="text-xs opacity-70">{t("lg_closing")}</p><p className="num mt-1 font-semibold">{money(closeCash + closeAccount)}</p><p className="num mt-0.5 text-xs opacity-70">{t("cash")} {money(closeCash)} · {t("jazzcash")} {money(closeAccount)}</p></div>
     </section>
+  );
+}
+
+type Summary = ReturnType<typeof periodSummary>;
+
+/**
+ * Month-end report: money in by how it was paid, every expense grouped by type (rent, bills, salaries…),
+ * what each worker was given (paid + taken early), and the month's profit. Owner took is shown apart:
+ * it is the owner's own money, not a shop cost.
+ */
+function MonthReport({ t, s, workerName }: { t: ReturnType<typeof useT>; s: Summary; workerName: (id: string) => string }) {
+  const shopExpenses = s.expenses.filter((e) => e.category !== "owner_took").sort((a, b) => a.date.localeCompare(b.date));
+  const groups = [...new Set(shopExpenses.map((e) => e.category))]
+    .map((c) => ({ c, items: shopExpenses.filter((e) => e.category === c) }))
+    .map((g) => ({ ...g, total: g.items.reduce((a, e) => a + e.amount, 0) }))
+    .sort((a, b) => b.total - a.total);
+  const workerIds = [...new Set([...s.payouts.map((p) => p.workerId), ...s.advances.map((a) => a.workerId)])];
+  const workers = workerIds.map((id) => {
+    const paid = s.payouts.filter((p) => p.workerId === id).reduce((a, p) => a + p.net, 0);
+    const taken = s.advances.filter((a) => a.workerId === id).reduce((a, x) => a + x.amount, 0);
+    return { id, name: workerName(id), paid, taken, total: paid + taken };
+  }).sort((a, b) => b.total - a.total);
+  const workerTotal = s.advanceTotal + s.payoutTotal;
+  const head = "flex items-center justify-between gap-3 border-b border-gray-100 pb-2 font-semibold text-gray-900 dark:border-gray-800 dark:text-white";
+  const line = "flex items-center justify-between gap-3 py-1.5 text-sm";
+
+  return (
+    <Card className="space-y-6 p-4 md:p-6 print:break-before-page">
+      <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{t("mr_title")}</h2>
+
+      <section>
+        <p className={head}><span>{t("cashIn")}</span><span className="num text-emerald-700 dark:text-emerald-400">{formatPKR(s.moneyIn)}</span></p>
+        <div className="divide-y divide-gray-50 dark:divide-gray-800/60">
+          <p className={line}><span className="text-gray-600 dark:text-gray-300">{t("mr_customers", { n: s.customers })} · {t("cash")}</span><span className="num">{formatPKR(s.cash)}</span></p>
+          <p className={line}><span className="text-gray-600 dark:text-gray-300">{t("jazzcash")}</span><span className="num">{formatPKR(s.jazzcash)}</span></p>
+          {s.other > 0 && <p className={line}><span className="text-gray-600 dark:text-gray-300">{t("otherMethods")}</span><span className="num">{formatPKR(s.other)}</span></p>}
+          <p className={line}><span className="text-gray-600 dark:text-gray-300">{t("tips")}</span><span className="num">{formatPKR(s.tips)}</span></p>
+        </div>
+      </section>
+
+      <section>
+        <p className={head}><span>{t("mr_expenses")}</span><span className="num text-rose-600 dark:text-rose-400">− {formatPKR(s.expenseTotal)}</span></p>
+        {groups.length === 0 ? <p className="py-3 text-sm text-gray-500">{t("noData")}</p> : groups.map((g) => (
+          <div key={g.c} className="mt-3">
+            <p className="flex justify-between text-sm font-medium text-gray-800 dark:text-gray-100"><span>{t(g.c as TKey)}</span><span className="num">{formatPKR(g.total)}</span></p>
+            <ul className="mt-1 border-s-2 border-gray-100 ps-3 dark:border-gray-800">
+              {g.items.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-3 py-1 text-xs text-gray-500">
+                  <span className="min-w-0 truncate"><span className="num">{formatDate(e.date)}</span>{e.note ? ` · ${e.note}` : ""} · {t(e.method as TKey)}</span>
+                  <span className="num shrink-0">{formatPKR(e.amount)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </section>
+
+      <section>
+        <p className={head}><span>{t("mr_workers")}</span><span className="num text-rose-600 dark:text-rose-400">− {formatPKR(workerTotal)}</span></p>
+        {workers.length === 0 ? <p className="py-3 text-sm text-gray-500">{t("noData")}</p> : (
+          <div className="divide-y divide-gray-50 dark:divide-gray-800/60">
+            {workers.map((w) => (
+              <div key={w.id} className={line}>
+                <span className="min-w-0">
+                  <span className="font-medium text-gray-800 dark:text-gray-100">{w.name}</span>
+                  <span className="num block text-xs text-gray-500">{t("mr_paid")} {formatPKR(w.paid)} · {t("moneyTaken")} {formatPKR(w.taken)}</span>
+                </span>
+                <span className="num">{formatPKR(w.total)}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className={`rounded-2xl p-4 ${s.net < 0 ? "bg-rose-50 dark:bg-rose-500/10" : "bg-emerald-50 dark:bg-emerald-500/10"}`}>
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <p className="font-semibold text-gray-900 dark:text-white">{s.net < 0 ? t("mr_loss") : t("mr_profit")}</p>
+            <p className="text-xs text-gray-600 dark:text-gray-300">{t("mr_profitHint")}</p>
+          </div>
+          <p className={`num text-2xl font-semibold ${s.net < 0 ? "text-rose-700 dark:text-rose-300" : "text-emerald-700 dark:text-emerald-300"}`}>{money(s.net)}</p>
+        </div>
+        <p className="num mt-2 text-xs text-gray-600 dark:text-gray-300">{formatPKR(s.moneyIn)} − {formatPKR(s.expenseTotal)} − {formatPKR(workerTotal)}</p>
+        {s.ownerTotal > 0 && <p className="mt-2 text-xs text-gray-600 dark:text-gray-300">{t("mr_ownerNote", { a: formatPKR(s.ownerTotal), b: money(s.net - s.ownerTotal) })}</p>}
+      </section>
+    </Card>
   );
 }

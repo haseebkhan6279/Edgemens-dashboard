@@ -1,5 +1,5 @@
 "use client";
-import { CalendarCheck, Check, HandCoins, History, Wallet, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
+import { CalendarCheck, HandCoins, History, Wallet, Pencil, Plus, Trash2, UserPlus } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
@@ -13,7 +13,7 @@ import { formatDate, formatPKR } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { COMMISSION_PCT, workerBalance, type WorkerBalance } from "@/lib/simple";
 import type { Worker } from "@/lib/types";
-import { scopeDb, useCurrentUser } from "@/lib/useCurrentUser";
+import { scopeDb, useCurrentUser, usePerms } from "@/lib/useCurrentUser";
 import { useNow } from "@/lib/useNow";
 import { ymd } from "@/lib/workers";
 import { useMainAction } from "@/store/mainAction";
@@ -21,7 +21,7 @@ import { can } from "@/lib/permissions";
 import { MoneyTakenForm } from "./MoneyTakenForm";
 import { PaidFrom, type OutMethod } from "./PaidFrom";
 import { BottomSheet } from "@/components/ui/BottomSheet";
-import { AttendanceTab, HistoryTab } from "./WorkerTabs";
+import { AttendanceTab, AttendanceTimes, HistoryTab } from "./WorkerTabs";
 
 /**
  * One card per worker: present today, what they earned since they were last paid ({COMMISSION_PCT}% share + tips),
@@ -30,12 +30,13 @@ import { AttendanceTab, HistoryTab } from "./WorkerTabs";
 export function SimpleWorkers() {
   const t = useT();
   const user = useCurrentUser();
+  const perms = usePerms();
   const isWorker = user?.role === "worker";
   const role = user?.role ?? "owner";
-  const mayAdvance = can.giveAdvance(role), mayDelete = can.deleteEntries(role);
+  const mayAdvance = can.giveAdvance(role), { mayChange } = perms;
   const db = scopeDb(useDb().data, isWorker ? user?.workerId : null);
   const now = useNow();
-  const { setPresent, payWorker, deleteAdvance } = useMutations();
+  const { payWorker, deleteAdvance } = useMutations();
   const [moneyFor, setMoneyFor] = useState<string | null>(null);
   const initialTab = useSearchParams().get("tab");
   const [tab, setTab] = useState<"pay" | "attendance" | "history">(() => { const q = initialTab; return q === "attendance" || q === "history" ? q : "pay"; });
@@ -90,10 +91,7 @@ export function SimpleWorkers() {
                   )}
                 </div>
 
-                <button type="button" disabled={isWorker} aria-pressed={r.presentToday} onClick={() => setPresent(r.worker.id, today, !r.presentToday)}
-                  className={`mt-3 flex min-h-11 items-center justify-center gap-2 rounded-xl border text-sm font-semibold transition disabled:cursor-default ${r.presentToday ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-300" : "border-dashed border-gray-300 text-gray-600 dark:border-gray-700 dark:text-gray-300"}`}>
-                  {r.presentToday ? <Check className="size-5" /> : <CalendarCheck className="size-5" />}{r.presentToday ? t("presentToday") : t("notPresent")}
-                </button>
+                <AttendanceTimes db={db} workerId={r.worker.id} date={today} today={today} canEdit={!isWorker && mayChange(`${today}T12:00:00`)} className="mt-3" />
 
                 <p className="mt-3 rounded-xl bg-gray-50 px-3 py-2 text-sm text-gray-600 dark:bg-gray-800/60 dark:text-gray-300">
                   {t("todayN", { n: r.todayCustomers, a: formatPKR(r.todayEarned) })}
@@ -120,7 +118,7 @@ export function SimpleWorkers() {
                         <span className="num">{formatDate(`${a.date}T12:00:00`)}</span>
                         <span className="min-w-0 flex-1 truncate">{a.note ?? ""}</span>
                         <span className="num font-medium text-gray-700 dark:text-gray-200">{formatPKR(a.amount)}</span>
-                        {mayDelete && (
+                        {mayChange(`${a.date}T12:00:00`) && (
                           <button type="button" aria-label={t("delete")} className="grid size-8 place-items-center rounded-md hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
                             onClick={async () => { if (await confirmAsk({ title: t("askDeleteMoney"), body: `${r.worker.name} · ${formatPKR(a.amount)}`, yes: t("yesDelete"), danger: true })) deleteAdvance(a.id); }}>
                             <Trash2 className="size-3.5" />

@@ -58,7 +58,7 @@ function SaveBar({ onSave }: { onSave: () => void }) {
 function ShopTab() {
   const t = useT();
   const { d, set, save } = useShopDraft();
-  const { theme, toggleTheme, lang, setLang } = useUi();
+  const { theme, toggleTheme } = useUi();
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <Card className="space-y-4 p-5 lg:col-span-2">
@@ -89,9 +89,6 @@ function ShopTab() {
         <SaveBar onSave={save} />
       </Card>
       <Card className="space-y-4 p-5">
-        <Field label={t("language")}>
-          <Segmented label={t("language")} value={lang} onChange={setLang} options={[{ value: "en", label: "English" }, { value: "ur", label: "اردو" }]} />
-        </Field>
         <Field label={t("theme")}>
           <Button variant="outline" className="w-full" onClick={toggleTheme}>
             {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}{theme === "dark" ? "Light" : "Dark"}
@@ -240,11 +237,16 @@ function UserForm({ user, workers, onDone }: { user: AppUser; workers: Db["worke
           </Select>
         </Field>
       )}
+      {d.role === "owner" && (
+        <label className="flex min-h-11 items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
+          <input type="checkbox" className="size-5 accent-brand-500" checked={!!d.readOnly} onChange={(e) => setD({ ...d, readOnly: e.target.checked || undefined })} />{t("viewOnly")}
+        </label>
+      )}
       <label className="flex min-h-11 items-center gap-3 text-sm text-gray-700 dark:text-gray-200">
         <input type="checkbox" className="size-5 accent-brand-500" checked={d.active} onChange={(e) => setD({ ...d, active: e.target.checked })} />{t("active")}
       </label>
       {lastOwner && <p className="text-sm text-red-600">At least one active owner is required.</p>}
-      <Button className="min-h-11 w-full" disabled={!valid} onClick={() => { saveUser({ ...d, name: d.name.trim(), workerId: d.role === "worker" ? d.workerId : undefined }); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
+      <Button className="min-h-11 w-full" disabled={!valid} onClick={() => { saveUser({ ...d, name: d.name.trim(), workerId: d.role === "worker" ? d.workerId : undefined, readOnly: d.role === "owner" && d.readOnly ? true : undefined }); toast.success(t("saved")); onDone(); }}>{t("save")}</Button>
     </div>
   );
 }

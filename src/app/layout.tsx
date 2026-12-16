@@ -19,7 +19,7 @@ export const viewport: Viewport = {
 };
 
 // Applies saved theme + language before paint (no flash).
-const boot = `try{var s=JSON.parse(localStorage.getItem('cutting-ui')||'{}').state||{};var h=document.documentElement;if(s.theme==='dark')h.classList.add('dark');if(s.lang==='ur'){h.lang='ur';h.dir='rtl';}}catch(e){}`;
+const boot = `try{var s=JSON.parse(localStorage.getItem('cutting-ui')||'{}').state||{};var h=document.documentElement;if(s.theme==='dark')h.classList.add('dark');}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

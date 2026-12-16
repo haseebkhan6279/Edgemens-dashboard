@@ -17,8 +17,7 @@ import { useT, type TKey } from "@/lib/i18n";
 import type { Db, Expense, ExpenseCategory, RecurringExpense } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
 import { ExpenseForm } from "./ExpenseForm";
-import { useCurrentUser } from "@/lib/useCurrentUser";
-import { can } from "@/lib/permissions";
+import { usePerms } from "@/lib/useCurrentUser";
 import { CAT_ICON, EXPENSE_CATEGORIES } from "./meta";
 
 const inMonth = (iso: string, m: Date) => { const d = new Date(iso); return d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth(); };
@@ -32,7 +31,7 @@ export function ExpensesPage() {
   const [offset, setOffset] = useState(0);
   const [cat, setCat] = useState<ExpenseCategory | "all">("all");
   const [editing, setEditing] = useState<Expense>();
-  const mayEdit = can.editAmounts(useCurrentUser()?.role ?? "owner");
+  const { boss: mayEdit, mayChange } = usePerms();
   const [formOpen, setFormOpen] = useState(false);
   const [recOpen, setRecOpen] = useState(false);
   const { base, colors, dark } = useChartTheme();
@@ -69,8 +68,8 @@ export function ExpensesPage() {
     saveExpense({ id: uid("e"), category: r.category, amount: r.amount, date: new Date(v.month.getFullYear(), v.month.getMonth(), day, 12).toISOString(), method: r.category === "rent" ? "bank" : "cash", note: r.note, recurring: true });
     toast.success(`${t("posted")} · ${t(r.category as TKey)} · ${formatPKR(r.amount)}`);
   };
-  // Only the owner may open a saved expense to change it; others can only add new ones.
-  const open = (e?: Expense) => { if (e && !mayEdit) return; setEditing(e); setFormOpen(true); };
+  // Subhan may change any saved expense; the manager only today's; once a day has passed it is locked for others.
+  const open = (e?: Expense) => { if (e && !mayChange(e.date)) return; setEditing(e); setFormOpen(true); };
 
   return (
     <div className="space-y-4 md:space-y-6">

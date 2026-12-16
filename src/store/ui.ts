@@ -27,7 +27,8 @@ export const useUi = create<UiState>()(
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setMobileMenu: (mobileMenuOpen) => set({ mobileMenuOpen }),
     }),
-    { name: "cutting-ui", skipHydration: true, partialize: (s) => ({ theme: s.theme, lang: s.lang, sidebarCollapsed: s.sidebarCollapsed, lastWorkerId: s.lastWorkerId, langChosen: s.langChosen }) },
+    // English only: a phone that had Urdu picked before opens in English.
+    { name: "cutting-ui", skipHydration: true, merge: (saved, current) => ({ ...current, ...(saved as Partial<UiState>), lang: "en" }), partialize: (s) => ({ theme: s.theme, lang: s.lang, sidebarCollapsed: s.sidebarCollapsed, lastWorkerId: s.lastWorkerId, langChosen: s.langChosen }) },
   ),
 );
 

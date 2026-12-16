@@ -19,7 +19,7 @@ import { CustomerForm } from "./CustomerForm";
 import { QuickActions } from "./QuickActions";
 import { TagBadge } from "./TagBadge";
 
-type Filter = "all" | "vip" | "inactive" | "udhaar";
+type Filter = "all" | "vip" | "inactive";
 type Row = Customer & { st: CustomerStats };
 
 export function CustomersPage() {
@@ -37,7 +37,7 @@ export function CustomersPage() {
     const stats = customerStats(db, now);
     return db.customers.map((c) => ({ ...c, st: stats.get(c.id)! }))
       .filter((r) => matchesSearch(r, q))
-      .filter((r) => filter === "all" || (filter === "vip" ? r.tag === "vip" : filter === "inactive" ? r.st.inactive : r.st.balance > 0));
+      .filter((r) => filter === "all" || (filter === "vip" ? r.tag === "vip" : r.st.inactive));
   }, [db, now, q, filter]);
 
   const columns = useMemo<Col<Row>[]>(() => [
@@ -47,12 +47,16 @@ export function CustomersPage() {
     { id: "visits", accessorFn: (r) => r.st.visits, header: t("visits"), cell: ({ getValue }) => <span className="num">{getValue() as number}</span> },
     { id: "spent", accessorFn: (r) => r.st.totalSpent, header: t("totalSpent"), cell: ({ getValue }) => <span className="num font-medium">{formatPKR(getValue() as number)}</span> },
     { id: "last", accessorFn: (r) => r.st.lastVisit ?? "", header: t("lastVisit"), cell: ({ row: { original: r } }) => <span className={`num ${r.st.inactive ? "text-rose-600" : ""}`}>{r.st.lastVisit ? formatDate(r.st.lastVisit) : "—"}</span> },
-    { id: "bal", accessorFn: (r) => r.st.balance, header: t("udhaar"), cell: ({ getValue }) => { const v = getValue() as number; return v > 0 ? <span className="num font-medium text-rose-600">{formatPKR(v)}</span> : <span className="text-gray-400">—</span>; } },
-    { id: "act", header: t("actions"), enableSorting: false, cell: ({ row: { original: r } }) => <QuickActions c={r} compact /> },
+    { id: "act", header: t("actions"), enableSorting: false, cell: ({ row: { original: r } }) => (
+      <div className="flex gap-2">
+        <QuickActions c={r} compact />
+        <button type="button" aria-label={`${t("editCustomer")} ${r.name}`} onClick={(e) => { e.stopPropagation(); setEditing(r); setFormOpen(true); }}
+          className="grid size-11 place-items-center rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/5"><Pencil className="size-4" /></button>
+      </div>) },
   ], [t]);
 
   const filters: { k: Filter; label: string }[] = [
-    { k: "all", label: t("all") }, { k: "vip", label: t("vip") }, { k: "inactive", label: t("inactive") }, { k: "udhaar", label: t("hasUdhaar") },
+    { k: "all", label: t("all") }, { k: "vip", label: t("vip") }, { k: "inactive", label: t("inactive") },
   ];
   const [opening, startOpen] = useTransition();
   useMainAction(t("addCustomer"), UserPlus, () => { setEditing(undefined); setFormOpen(true); });
@@ -100,7 +104,6 @@ export function CustomersPage() {
                     </div>
                     {openingId === r.id ? <Loader2 className="size-7 shrink-0 animate-spin text-brand-500" aria-label={t("loading")} /> : <div className="text-end">
                       <p className="num text-sm font-semibold text-gray-900 dark:text-white">{formatPKR(r.st.totalSpent)}</p>
-                      {r.st.balance > 0 && <p className="num text-xs font-medium text-rose-600">{t("udhaar")} {formatPKR(r.st.balance)}</p>}
                     </div>}
                   </div>
                 </SwipeCard>

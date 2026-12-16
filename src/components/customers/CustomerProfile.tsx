@@ -46,7 +46,6 @@ export function CustomerProfile() {
     { label: t("avgSpend"), value: formatPKR(st.avgSpend) },
     { label: t("lastVisit"), value: st.lastVisit ? formatDate(st.lastVisit) : "—" },
     { label: t("loyaltyPoints"), value: String(c.loyaltyPoints) },
-    { label: t("balance"), value: formatPKR(st.balance), danger: st.balance > 0 },
   ];
 
   return (
@@ -64,17 +63,17 @@ export function CustomerProfile() {
               <div className="flex flex-wrap items-center gap-2"><h1 className="text-xl font-semibold text-gray-900 dark:text-white">{c.name}</h1><TagBadge tag={c.tag} />{st.inactive && <StatusBadge status="no_show" />}</div>
               <p className="num text-sm text-gray-500">{c.phone} · {t("customerSince")} {formatDate(c.createdAt)}</p>
             </div>
-            <Button variant="outline" className="sm:mt-12" onClick={() => setEditOpen(true)}><Pencil className="size-4" />{t("editCustomer")}</Button>
+            {<Button variant="outline" className="sm:mt-12" onClick={() => setEditOpen(true)}><Pencil className="size-4" />{t("editCustomer")}</Button>}
           </div>
           <div className="mt-4"><QuickActions c={c} /></div>
         </div>
       </Card>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {stats.map((s) => (
           <Card key={s.label} className="p-4">
             <p className="text-xs text-gray-500">{s.label}</p>
-            <p className={`num mt-1 text-lg font-semibold ${s.danger ? "text-rose-600" : "text-gray-900 dark:text-white"}`}>{s.value}</p>
+            <p className={`num mt-1 text-lg font-semibold text-gray-900 dark:text-white`}>{s.value}</p>
           </Card>
         ))}
       </div>

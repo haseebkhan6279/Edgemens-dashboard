@@ -13,8 +13,7 @@ import { COMMISSION_PCT, commissionFor } from "@/lib/simple";
 import type { Customer, Db, Sale } from "@/lib/types";
 import { useUi } from "@/store/ui";
 import { toast } from "sonner";
-import { useCurrentUser } from "@/lib/useCurrentUser";
-import { can } from "@/lib/permissions";
+import { usePerms } from "@/lib/useCurrentUser";
 
 import { PaidFrom, type OutMethod } from "./PaidFrom";
 const digits = (s: string) => s.replace(/\D/g, "");
@@ -24,17 +23,20 @@ type Row = { workerId: string; amount: string; tip: string };
  * One customer visit: name + number (or pick an old customer), amount, Cash or JazzCash, the worker who did
  * the work, and a tip if there was one. Saved as a sale, so the customer's history and the worker's share follow.
  */
-export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; onOpenChange: (o: boolean) => void }) {
+export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; open: boolean; onOpenChange: (o: boolean) => void; sale?: Sale }) {
   const t = useT();
-  const { addSale, saveCustomer, voidSale } = useMutations();
-  const mayDelete = can.deleteEntries(useCurrentUser()?.role ?? "owner");
+  const { addSale, updateSale, saveCustomer, voidSale } = useMutations();
+  // Editing a saved entry: the form starts filled in with it (the parent remounts the form per entry).
+  const old = editing ? db.customers.find((c) => c.id === editing.customerId) : undefined;
+  // A new entry is today's, so whoever may change today's entries gets Undo.
+  const mayDelete = usePerms().mayChange(new Date().toISOString());
   const setLastWorker = useUi((s) => s.setLastWorker);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [picked, setPicked] = useState<Customer>();
-  const [method, setMethod] = useState<OutMethod>("cash");
+  const [name, setName] = useState(old?.name ?? "");
+  const [phone, setPhone] = useState(old?.phone ?? "");
+  const [picked, setPicked] = useState<Customer | undefined>(old);
+  const [method, setMethod] = useState<OutMethod>(editing?.payments[0]?.method === "jazzcash" ? "jazzcash" : "cash");
   // One row per worker who worked on this customer: their own amount and tip. No worker is picked in advance.
-  const [rows, setRows] = useState<Row[]>([]);
+  const [rows, setRows] = useState<Row[]>(() => editing ? editing.items.filter((i) => i.workerId).map((i, n) => ({ workerId: i.workerId!, amount: String(i.price * i.qty), tip: String((i.tip ?? (n === 0 ? editing.tip ?? 0 : 0)) || "") })) : []);
   const [tried, setTried] = useState(false);
 
   const workers = db.workers.filter((w) => w.active);
@@ -60,15 +62,17 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
       saveCustomer(customer);
     }
     const lastNo = Math.max(1000, ...db.sales.map((s) => +s.receiptNo.slice(2) || 0));
-    const at = new Date().toISOString();
+    const now = new Date().toISOString();
+    const at = editing?.createdAt ?? now;
     const sale: Sale = {
-      id: uid("sale"), receiptNo: `R-${lastNo + 1}`, customerId: customer.id,
+      id: editing?.id ?? uid("sale"), receiptNo: editing?.receiptNo ?? `R-${lastNo + 1}`, customerId: customer.id,
       items: lines.map((r) => ({ name: t("workDone"), qty: 1, price: r.value, workerId: r.worker.id, commission: commissionFor(r.value), tip: r.tipValue })),
       subtotal: value, discount: 0, total: value, paid: value,
       // The owner sees JazzCash land in their own account, so it is not sent to a separate checking queue.
-      payments: [{ method, amount: value, at, verification: method === "cash" ? "not_required" : "verified" }],
+      payments: [{ method, amount: value, at: editing?.payments[0]?.at ?? at, verification: method === "cash" ? "not_required" : "verified" }],
       status: "paid", createdAt: at, tip: tipValue || undefined,
     };
+    if (editing) { updateSale(sale); toast.success(t("saved"), { description: `${customer.name} · ${formatPKR(value + tipValue)}` }); onOpenChange(false); return; }
     addSale(sale);
     setLastWorker(lines[0].worker.id);
     const who = `${customer.name} · ${lines.map((r) => r.worker.name).join(" + ")}`;
@@ -79,7 +83,7 @@ export function EntryForm({ db, open, onOpenChange }: { db: Db; open: boolean; o
   };
 
   return (
-    <BottomSheet open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setTried(false); }} title={t("newEntry")}>
+    <BottomSheet open={open} onOpenChange={(o) => { onOpenChange(o); if (!o) setTried(false); }} title={editing ? t("editEntry") : t("newEntry")}>
       <div className="space-y-4">
         {picked ? (
           <div className="flex items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5 dark:border-brand-500/30 dark:bg-brand-500/10">
