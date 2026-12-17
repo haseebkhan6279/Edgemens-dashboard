@@ -7,8 +7,8 @@ import { SIMPLE_MODE } from "./simple";
  */
 const ROUTES: Record<Role, string[] | "all"> = {
   owner: "all",
-  manager: ["/", "/ledger", "/pos", "/bookings", "/customers", "/payments", "/services", "/workers", "/expenses", "/inventory", "/reports", "/marketing"],
-  cashier: SIMPLE_MODE ? ["/", "/customers", "/expenses"] : ["/pos", "/payments"],
+  manager: ["/", "/history", "/ledger", "/pos", "/bookings", "/customers", "/payments", "/services", "/workers", "/expenses", "/inventory", "/reports", "/marketing"],
+  cashier: SIMPLE_MODE ? ["/", "/history", "/customers", "/expenses"] : ["/pos", "/payments"],
   worker: SIMPLE_MODE ? ["/workers"] : ["/bookings", "/workers"],
 };
 

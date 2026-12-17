@@ -3,12 +3,11 @@ import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-quer
 import { allChanges, applyRows, diff, enqueue, flush, markPulled, pull, settingsChange, waitForShop } from "./cloud";
 import { cloudEnabled } from "./supabase";
 import { derive, rebaseCoupon, rebaseCustomer, rebaseProduct } from "./derive";
-import { generateSeed } from "./mock/seed";
 import { idbGet, idbSet } from "./idb";
 import { useOutbox } from "@/store/outbox";
 import type { CashClosing, Expense, Product, RecurringExpense, StockMove, Advance, Leave, Payout, Worker, Booking, Customer, Db, PaymentMethod, Sale, SalePayment, Service, VerificationStatus, Coupon, Campaign } from "./types";
 import { providers } from "./payments/provider";
-import { SHOP } from "./shop";
+import { SHOP, REAL_USER_IDS, useSettings } from "./shop";
 import { ymd } from "./workers";
 
 /**
@@ -38,12 +37,12 @@ const EMPTY: Db = { v: 2, customers: [], workers: [], services: [], bookings: []
 export async function fetchDb(): Promise<Db> {
   if (!cache) {
     const saved = await idbGet<Db>(KEY).catch(() => undefined);
-    cache = saved && saved.coupons ? derive(migrate(saved)) : cloudEnabled ? EMPTY : derive(generateSeed(new Date()));
+    cache = saved && saved.coupons ? derive(migrate(saved)) : EMPTY;
     if (saved && cache !== saved) { persistDb(cache); enqueue(diff(saved, cache)); }
-    if (!saved && !cloudEnabled) persistDb(cache);
+    if (!saved) persistDb(cache);
     if (cloudEnabled) {
       // Never leave the screens loading on a slow sync: show what this phone has, sync in the background.
-      const sync = syncFromCloud(saved ? undefined : generateSeed(new Date())).catch(() => false);
+      const sync = syncFromCloud().catch(() => false);
       await Promise.race([sync, delay(saved ? 0 : 6000)]);
     }
   }
@@ -52,9 +51,9 @@ export async function fetchDb(): Promise<Db> {
 
 /**
  * Sends this phone's queued changes, then pulls what other phones changed.
- * A brand-new shop receives this phone's data (or the demo data on a fresh phone) as its starting point.
+ * A brand-new shop receives this phone's data as its starting point (a fresh phone starts empty).
  */
-async function syncFromCloud(starter?: Db): Promise<boolean> {
+async function syncFromCloud(): Promise<boolean> {
   const shopId = await waitForShop();
   if (!shopId || !navigator.onLine) return false;
   await flush();
@@ -63,7 +62,7 @@ async function syncFromCloud(starter?: Db): Promise<boolean> {
   if (first && rows.length === 0) {
     // Only a phone that never synced before hands its data to the new shop; data left over from
     // another shop's account on this phone is never copied across.
-    cache = freshPhone ? (starter && before === EMPTY ? derive(starter) : before) : EMPTY;
+    cache = freshPhone ? before : EMPTY;
     enqueue(freshPhone ? [...allChanges(cache), settingsChange()] : []);
     await flush();
   } else {
@@ -87,21 +86,19 @@ export async function syncNow(qc: QueryClient) {
   if (qc.getQueryData(["db"]) !== cache) qc.setQueryData(["db"], cache);
 }
 
-/** Starts over with fresh demo data (on the cloud too: old records are removed, new ones added). */
-export async function resetDb() {
-  const old = cache, fresh = derive(generateSeed(new Date()));
-  cache = fresh; await idbSet(KEY, fresh);
-  if (old) enqueue(diff(old, fresh));
-}
 /**
- * Clears all day-to-day records (customers, sales, bookings, spending, …) for real use.
- * Keeps the set-up lists: workers, services and products. Removed records are deleted in the cloud too.
+ * Removes all demo data for real use: every record (customers, sales, spending, workers, services, stock, …),
+ * the demo payment accounts and the demo logins. Only the real logins (Subhan, Umer, Inam) stay.
+ * Removed records are deleted in the cloud too, so every phone empties on its next sync.
  */
 export async function startFresh(): Promise<Db> {
   const old = cache ?? EMPTY;
-  const fresh: Db = { ...EMPTY, workers: old.workers, services: old.services, products: old.products };
+  const fresh: Db = { ...EMPTY };
   cache = fresh; await idbSet(KEY, fresh);
   enqueue(diff(old, fresh));
+  const s = useSettings.getState();
+  useSettings.setState({ accounts: [], users: s.users.filter((u) => REAL_USER_IDS.includes(u.id)) });
+  await flush().catch(() => {});
   return fresh;
 }
 export async function restoreDb(db: Db) {

@@ -2,6 +2,7 @@
 import { useMainAction } from "@/store/mainAction";
 import { CalendarClock, ChevronLeft, ChevronRight, Plus, Repeat } from "lucide-react";
 import { useMemo, useState } from "react";
+import { ymd } from "@/lib/workers";
 import { toast } from "sonner";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Card, Skeleton } from "@/components/ui/Card";
@@ -30,6 +31,9 @@ export function ExpensesPage() {
   const { saveExpense } = useMutations();
   const [offset, setOffset] = useState(0);
   const [cat, setCat] = useState<ExpenseCategory | "all">("all");
+  const [trendBy, setTrendBy] = useState<"day" | "month">("day");
+  const [pickedDay, setPickedDay] = useState<number>();
+  const [listBy, setListBy] = useState<"day" | "month">("day");
   const [editing, setEditing] = useState<Expense>();
   const { boss: mayEdit, mayChange } = usePerms();
   const [formOpen, setFormOpen] = useState(false);
@@ -47,8 +51,12 @@ export function ExpensesPage() {
     const prevTotal = db.expenses.filter((e) => inMonth(e.date, prev) && new Date(e.date).getDate() <= cutoff).reduce((a, e) => a + e.amount, 0);
     const byCat = EXPENSE_CATEGORIES.map((c) => ({ c, v: list.filter((e) => e.category === c).reduce((a, e) => a + e.amount, 0) })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
     const trend = Array.from({ length: 12 }, (_, i) => { const m = new Date(month.getFullYear(), month.getMonth() - 11 + i, 1); return { label: m.toLocaleDateString("en-GB", { month: "short" }), v: db.expenses.filter((e) => inMonth(e.date, m)).reduce((a, e) => a + e.amount, 0) }; });
+    // Spending on each day of the chosen month (up to today for this month).
+    const lastDay = offset === 0 ? now.getDate() : new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+    const daily = Array.from({ length: lastDay }, (_, i) => ({ label: String(i + 1), v: list.filter((e) => new Date(e.date).getDate() === i + 1).reduce((a, e) => a + e.amount, 0) }));
+    const todayTotal = offset === 0 ? daily[now.getDate() - 1]?.v ?? 0 : 0;
     const due = offset === 0 ? db.recurring.filter((r) => r.active && !isPosted(db, r, month)) : [];
-    return { month, list, total, prevTotal, byCat, trend, due };
+    return { month, list, total, prevTotal, byCat, trend, daily, todayTotal, due };
   }, [db, now, offset]);
 
   const columns = useMemo<Col<Expense>[]>(() => [
@@ -61,7 +69,14 @@ export function ExpensesPage() {
 
   useMainAction(t("addExpense"), Plus, () => { setEditing(undefined); setFormOpen(true); });
   if (!db || !v) return <div className="space-y-4"><Skeleton className="h-28 rounded-2xl" /><Skeleton className="h-80 rounded-2xl" /></div>;
-  const shown = cat === "all" ? v.list : v.list.filter((e) => e.category === cat);
+  const shown = v.list.filter((e) => (cat === "all" || e.category === cat) && (!pickedDay || new Date(e.date).getDate() === pickedDay));
+  // Daily list: spending grouped under each date, newest first, with that day's total.
+  const days = shown.reduce<{ key: string; items: Expense[]; total: number }[]>((acc, e) => {
+    const key = ymd(new Date(e.date)); let g = acc.find((x) => x.key === key);
+    if (!g) { g = { key, items: [], total: 0 }; acc.push(g); }
+    g.items.push(e); g.total += e.amount; return acc;
+  }, []);
+  const bars = trendBy === "day" ? v.daily : v.trend;
   const change = v.prevTotal ? Math.round(((v.total - v.prevTotal) / v.prevTotal) * 100) : 0;
   const post = (r: RecurringExpense) => {
     const day = Math.min(r.dayOfMonth, now!.getDate());
@@ -79,9 +94,9 @@ export function ExpensesPage() {
       </>} />
 
       <div className="flex items-center gap-2">
-        <button type="button" aria-label="Previous month" onClick={() => setOffset(offset - 1)} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"><ChevronLeft className="size-4 rtl:rotate-180" /></button>
+        <button type="button" aria-label="Previous month" onClick={() => { setOffset(offset - 1); setPickedDay(undefined); }} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"><ChevronLeft className="size-4 rtl:rotate-180" /></button>
         <p className="min-w-40 text-center font-semibold text-gray-900 dark:text-white">{v.month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
-        <button type="button" aria-label="Next month" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white disabled:opacity-40 dark:border-gray-800 dark:bg-gray-900"><ChevronRight className="size-4 rtl:rotate-180" /></button>
+        <button type="button" aria-label="Next month" disabled={offset >= 0} onClick={() => { setOffset(offset + 1); setPickedDay(undefined); }} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white disabled:opacity-40 dark:border-gray-800 dark:bg-gray-900"><ChevronRight className="size-4 rtl:rotate-180" /></button>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -89,6 +104,7 @@ export function ExpensesPage() {
           <p className="text-[13px] font-medium text-gray-500">{t("total")}</p>
           <p className="num mt-1 text-3xl font-semibold tracking-tight text-gray-900 dark:text-white">{formatPKR(v.total)}</p>
           {v.prevTotal > 0 && <p className={`num mt-1 text-xs font-medium ${change > 0 ? "text-rose-600" : "text-emerald-600"}`}>{t(offset === 0 ? "vsPrevSameDays" : "vsPrev", { p: `${change > 0 ? "+" : ""}${change}`, n: now?.getDate() ?? 0 })}</p>}
+          {offset === 0 && <p className="mt-3 border-t border-gray-100 pt-3 text-sm text-gray-500 dark:border-gray-800">{t("spentToday")} <span className="num font-semibold text-gray-900 dark:text-white">{formatPKR(v.todayTotal)}</span></p>}
         </Card>
         <Card className="p-5 md:col-span-2">
           <p className="mb-3 flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white"><CalendarClock className="size-4 text-amber-500" />{t("dueThisMonth")}</p>
@@ -120,24 +136,55 @@ export function ExpensesPage() {
             </ul>
           )}
         </ChartCard>
-        <ChartCard className="xl:col-span-2" title={t("monthlyTrend")} subtitle={t("last12")}>
-          <Chart type="bar" height={300} series={[{ name: t("expenses"), data: v.trend.map((x) => x.v) }]}
+        <ChartCard className="xl:col-span-2" title={trendBy === "day" ? t("spendDaily") : t("monthlyTrend")} subtitle={trendBy === "day" ? (pickedDay ? `${pickedDay} ${v.month.toLocaleDateString("en-GB", { month: "short" })} · ${formatPKR(v.daily[pickedDay - 1]?.v ?? 0)}` : t("tapDaySpend")) : t("last12")}
+          action={<div className="flex gap-1">
+            <Chip active={trendBy === "day"} onClick={() => setTrendBy("day")}>{t("lg_daily")}</Chip>
+            <Chip active={trendBy === "month"} onClick={() => { setTrendBy("month"); setPickedDay(undefined); }}>{t("lg_monthly")}</Chip>
+          </div>}>
+          <Chart key={trendBy + v.month.getMonth()} type="bar" height={300} series={[{ name: t("expenses"), data: bars.map((x) => x.v) }]}
             options={{
-              ...base, chart: { ...base.chart, animations: { enabled: false } }, colors: v.trend.map((_, i) => (i === 11 ? colors[1] : dark ? "#6b3a24" : "#fbd0b9")),
+              ...base, chart: { ...base.chart, animations: { enabled: false }, events: { dataPointSelection: (_e, _c, o) => { const i = o?.dataPointIndex ?? -1; if (trendBy === "day" && i >= 0) setPickedDay((d) => (d === i + 1 ? undefined : i + 1)); } } },
+              colors: bars.map((_, i) => ((trendBy === "day" ? pickedDay ? i === pickedDay - 1 : i === bars.length - 1 : i === 11) ? colors[1] : dark ? "#6b3a24" : "#fbd0b9")),
               plotOptions: { bar: { borderRadius: 4, borderRadiusApplication: "end", columnWidth: "55%", distributed: true } },
               legend: { show: false },
-              xaxis: { ...base.xaxis, categories: v.trend.map((x) => x.label) },
+              xaxis: { ...base.xaxis, categories: bars.map((x) => x.label) },
               yaxis: { ...base.yaxis, labels: { formatter: formatPKRShort } },
               tooltip: { ...base.tooltip, y: { formatter: (n: number) => formatPKR(n) } },
             }} />
         </ChartCard>
       </div>
 
-      <div className="no-scrollbar flex gap-2 overflow-x-auto">
+      <div className="flex items-center gap-2">
+        <div className="flex shrink-0 gap-1 rounded-full border border-gray-200 p-1 dark:border-gray-800">
+          <Chip active={listBy === "day"} onClick={() => setListBy("day")}>{t("lg_daily")}</Chip>
+          <Chip active={listBy === "month"} onClick={() => setListBy("month")}>{t("lg_monthly")}</Chip>
+        </div>
+      <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
         <Chip active={cat === "all"} onClick={() => setCat("all")}>{t("allCategories")}</Chip>
         {EXPENSE_CATEGORIES.map((c) => <Chip key={c} active={cat === c} onClick={() => setCat(c)}>{t(c as TKey)}</Chip>)}
       </div>
-      {shown.length === 0 ? <Card><EmptyState title={t("noData")} action={<Button onClick={() => open()}><Plus className="size-4" />{t("addExpense")}</Button>} /></Card> : (
+      </div>
+      {shown.length === 0 ? <Card><EmptyState title={t("noData")} action={<Button onClick={() => open()}><Plus className="size-4" />{t("addExpense")}</Button>} /></Card> : listBy === "day" ? (
+        <div className="space-y-3">
+          {days.map((g) => (
+            <Card key={g.key} className="px-4 py-3 md:px-5">
+              <div className="flex items-center justify-between border-b border-gray-100 pb-2 dark:border-gray-800">
+                <p className="num font-semibold text-gray-900 dark:text-white">{formatDate(`${g.key}T12:00:00`)}</p>
+                <p className="num text-sm text-gray-500">{t("lg_total")} <span className="font-semibold text-rose-600 dark:text-rose-400">{formatPKR(g.total)}</span></p>
+              </div>
+              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
+                {g.items.map((e) => { const I = CAT_ICON[e.category]; return (
+                <li key={e.id}><button type="button" onClick={() => open(e)} className="flex min-h-14 w-full items-center gap-3 py-2.5 text-start">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-50 text-orange-600 dark:bg-orange-500/10"><I className="size-5" /></span>
+                  <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 text-sm font-medium text-gray-900 dark:text-white">{t(e.category as TKey)}{e.recurring && <Repeat className="size-3.5 text-brand-500" />}</span><span className="block truncate text-xs text-gray-500">{t(e.method)}{e.note ? ` · ${e.note}` : ""}</span></span>
+                  <span className="num text-sm font-semibold text-gray-900 dark:text-white">{formatPKR(e.amount)}</span>
+                </button></li>
+              ); })}
+              </ul>
+            </Card>
+          ))}
+        </div>
+      ) : (
         <>
           <ul className="space-y-2 lg:hidden">
             {shown.map((e) => { const I = CAT_ICON[e.category]; return (

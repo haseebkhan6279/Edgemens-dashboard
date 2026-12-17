@@ -1,6 +1,6 @@
 "use client";
 import { UserCheck, X } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { saleSavedToast } from "@/components/pos/saleToast";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button, Field, Input } from "@/components/ui/Form";
@@ -45,6 +45,13 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
   const missingAmount = lines.some((r) => !r.value);
   const q = (picked ? "" : name.trim() || digits(phone));
   const matches = q.length >= 2 ? db.customers.filter((c) => matchesSearch(c, q)).slice(0, 4) : [];
+  // Repeat customers: the most recent ones first, so a regular is one tap instead of typing the name again.
+  const recent = useMemo(() => {
+    const last = new Map<string, string>();
+    for (const s of db.sales) if (s.customerId && (last.get(s.customerId) ?? "") < s.createdAt) last.set(s.customerId, s.createdAt);
+    return [...last.entries()].sort((a, b) => b[1].localeCompare(a[1])).map(([id]) => db.customers.find((c) => c.id === id)).filter((c): c is Customer => !!c).slice(0, 8);
+  }, [db]);
+  const visits = (id: string) => db.sales.filter((s) => s.customerId === id).length;
   const toggle = (id: string) => setRows((rs) => rs.some((r) => r.workerId === id) ? rs.filter((r) => r.workerId !== id) : [...rs, { workerId: id, amount: "", tip: "" }]);
   const edit = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.workerId === id ? { ...r, ...patch } : r)));
 
@@ -96,6 +103,21 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
           </div>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
+            {!editing && !q && recent.length > 0 && (
+              <div className="sm:col-span-2">
+                <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("repeatCustomers")}</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {recent.map((c) => (
+                    <button key={c.id} type="button" onClick={() => pick(c)}
+                      className="flex min-h-12 flex-col items-start justify-center rounded-xl border border-gray-200 px-3 py-1.5 text-start hover:border-brand-300 dark:border-gray-700">
+                      <span className="w-full truncate text-sm font-medium text-gray-900 dark:text-white">{c.name}</span>
+                      <span className="num w-full truncate text-xs text-gray-500">{c.phone || `${visits(c.id)}×`}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs text-gray-500">{t("searchOld")}</p>
+              </div>
+            )}
             <Field label={t("customerName")} error={tried && !name.trim() ? t("needName") : undefined}>
               <Input value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" aria-invalid={tried && !name.trim()} />
             </Field>

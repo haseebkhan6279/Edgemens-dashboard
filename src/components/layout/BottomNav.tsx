@@ -10,11 +10,12 @@ import { NAV, isActive } from "./nav";
 import { useMainActionStore } from "@/store/mainAction";
 import { useCurrentUser } from "@/lib/useCurrentUser";
 import { canAccess } from "@/lib/permissions";
-import { Receipt, Scissors } from "lucide-react";
+import { History, Receipt, Scissors } from "lucide-react";
 import { SIMPLE_MODE } from "@/lib/simple";
 
 const ALL_TABS: { href: string; label: TKey; icon: typeof Home }[] = SIMPLE_MODE ? [
   { href: "/", label: "home", icon: Home },
+  { href: "/history", label: "history", icon: History },
   { href: "/customers", label: "customers", icon: ContactRound },
   { href: "/workers", label: "workers", icon: Scissors },
   { href: "/expenses", label: "expenses", icon: Receipt },

@@ -1,4 +1,5 @@
 "use client";
+import { NAV } from "./nav";
 import { AlertTriangle, Bell, Cake, CheckCircle2, LogOut, Menu, Moon, Package, Search, ShieldCheck, Sun, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -126,7 +127,7 @@ function Notifications() {
       { n: verif, key: "pendingVerif", href: "/payments?tab=verification", icon: ShieldCheck, tone: "text-brand-600" },
       { n: low, key: "lowStock", href: "/inventory", icon: Package, tone: "text-rose-600" },
       { n: bdays, key: "birthdaysToday", href: "/marketing?tab=birthdays", icon: Cake, tone: "text-pink-600" },
-    ] as const).filter((x) => x.n > 0 && canAccess(role, x.href.split("?")[0]));
+    ] as const).filter((x) => { const path = x.href.split("?")[0]; return x.n > 0 && canAccess(role, path) && NAV.some((n) => n.href === path); });
   }, [db, now, role]);
   const total = items.reduce((a, x) => a + x.n, 0);
   return (

@@ -17,6 +17,7 @@ import type { Customer } from "@/lib/types";
 import { useNow } from "@/lib/useNow";
 import { CustomerForm } from "./CustomerForm";
 import { QuickActions } from "./QuickActions";
+import { SIMPLE_MODE } from "@/lib/simple";
 import { TagBadge } from "./TagBadge";
 
 type Filter = "all" | "vip" | "inactive";
@@ -92,8 +93,10 @@ export function CustomersPage() {
             {rows.map((r) => (
               <li key={r.id}>
                 <SwipeCard onClick={() => open(r)} actions={[
-                  { label: t("call"), icon: <Phone className="size-5" />, className: "bg-gray-700", onClick: () => (window.location.href = `tel:${r.phone.replace(/\D/g, "")}`) },
-                  { label: "WhatsApp", icon: <span className="text-sm">💬</span>, className: "bg-emerald-500", onClick: () => window.open(waLink(r.whatsapp), "_blank") },
+                  ...(SIMPLE_MODE ? [] : [
+                    { label: t("call"), icon: <Phone className="size-5" />, className: "bg-gray-700", onClick: () => (window.location.href = `tel:${r.phone.replace(/\D/g, "")}`) },
+                    { label: "WhatsApp", icon: <span className="text-sm">💬</span>, className: "bg-emerald-500", onClick: () => window.open(waLink(r.whatsapp), "_blank") },
+                  ]),
                   { label: t("editCustomer").split(" ")[0], icon: <Pencil className="size-5" />, className: "bg-brand-500", onClick: () => { setEditing(r); setFormOpen(true); } },
                 ]}>
                   <div className="flex items-center gap-3">

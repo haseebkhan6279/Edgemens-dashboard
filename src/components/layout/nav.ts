@@ -1,5 +1,5 @@
 import {
-  BarChart3, BookOpen, CalendarClock, ContactRound, LayoutDashboard, Megaphone, Package, Receipt,
+  BarChart3, BookOpen, History, CalendarClock, ContactRound, LayoutDashboard, Megaphone, Package, Receipt,
   Scissors, Settings, ShoppingCart, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import type { TKey } from "@/lib/i18n";
@@ -17,6 +17,7 @@ const FULL_NAV: NavItem[] = [
   { href: "/workers", label: "workers", icon: UsersRound, group: "manage" },
   { href: "/expenses", label: "expenses", icon: Receipt, group: "manage" },
   { href: "/inventory", label: "inventory", icon: Package, group: "manage" },
+  { href: "/history", label: "history", icon: History, group: "main" },
   { href: "/ledger", label: "ledger", icon: BookOpen, group: "main" },
   { href: "/reports", label: "reports", icon: BarChart3, group: "system" },
   { href: "/marketing", label: "marketing", icon: Megaphone, group: "system" },
@@ -24,7 +25,7 @@ const FULL_NAV: NavItem[] = [
 ];
 
 /** Simple entry mode shows only these screens; the rest stay in the code. */
-const SIMPLE_PATHS = ["/", "/customers", "/workers", "/expenses", "/ledger", "/settings"];
+const SIMPLE_PATHS = ["/", "/history", "/customers", "/workers", "/expenses", "/ledger", "/settings"];
 export const NAV: NavItem[] = SIMPLE_MODE ? FULL_NAV.filter((n) => SIMPLE_PATHS.includes(n.href)) : FULL_NAV;
 
 export const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));

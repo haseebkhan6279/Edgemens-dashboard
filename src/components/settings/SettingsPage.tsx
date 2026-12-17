@@ -1,6 +1,6 @@
 "use client";
 import { useQueryClient } from "@tanstack/react-query";
-import { Cloud, LogOut, ShieldAlert, Sparkles, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, RotateCcw, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
+import { Cloud, LogOut, ShieldAlert, Sparkles, DatabaseBackup, Download, Moon, Pencil, Plus, Receipt, SlidersHorizontal, Store, Sun, Upload, Users, Wallet } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/Card";
@@ -8,7 +8,7 @@ import { Button, Field, Input, Segmented, Select, Textarea } from "@/components/
 import { PageHeader, Avatar } from "@/components/ui/PageHeader";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { readImage } from "@/components/pos/PaymentSheet";
-import { resetDb, restoreDb, startFresh, uid, useDb } from "@/lib/api";
+import { restoreDb, startFresh, uid, useDb } from "@/lib/api";
 import { exportExcel, type Report } from "@/lib/export";
 import { useT, type TKey } from "@/lib/i18n";
 import { useSettings, usersWithDemoPin, type AppUser, type ShopAccount, type ShopProfile } from "@/lib/shop";
@@ -276,14 +276,6 @@ function BackupTab() {
     } catch { toast.error("Invalid backup file"); }
   };
 
-  const reset = async () => {
-    if (!confirm(t("confirmReset"))) return;
-    await resetDb();
-    useSettings.getState().reset();
-    await qc.invalidateQueries({ queryKey: ["db"] });
-    toast.success(t("saved"));
-  };
-
   const fresh = async () => {
     if (!(await confirmAsk({ title: t("askStartFresh"), body: t("startFreshHint"), yes: t("yesStartFresh"), danger: true }))) return;
     qc.setQueryData(["db"], await startFresh());
@@ -313,7 +305,6 @@ function BackupTab() {
         <Button className="min-h-11" onClick={download} disabled={!db}><Download className="size-4" />{t("downloadBackup")}</Button>
         <Button variant="outline" className="min-h-11" onClick={() => file.current?.click()}><Upload className="size-4" />{t("restoreBackup")}</Button>
         <Button variant="outline" className="min-h-11" onClick={exportAll} disabled={!db}><Download className="size-4" />{t("exportExcel")}</Button>
-        <Button variant="danger" className="min-h-11" onClick={reset}><RotateCcw className="size-4" />{t("resetDemo")}</Button>
       </div>
       <input ref={file} type="file" accept="application/json" className="sr-only" onChange={(e) => { const f = e.target.files?.[0]; if (f) restore(f); e.target.value = ""; }} />
     </Card>

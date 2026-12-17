@@ -8,18 +8,18 @@ import { confirmAsk } from "@/components/ui/Confirm";
 import { Button, DateInput, Field, Input, Segmented } from "@/components/ui/Form";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { KpiCard } from "@/components/ui/KpiCard";
-import { Avatar } from "@/components/ui/PageHeader";
 import { useDb, useMutations } from "@/lib/api";
-import { formatDate, formatPKR, formatTime } from "@/lib/format";
+import { formatDate, formatPKR } from "@/lib/format";
 import { useT, type TKey } from "@/lib/i18n";
 import { useSettings } from "@/lib/shop";
-import { periodBounds, periodSummary, saleWorkerId, saleWorkerIds } from "@/lib/simple";
+import { periodBounds, periodSummary } from "@/lib/simple";
 import { useNow } from "@/lib/useNow";
-import type { Expense, Sale } from "@/lib/types";
+import type { Expense } from "@/lib/types";
 import { usePerms } from "@/lib/useCurrentUser";
 import { can } from "@/lib/permissions";
 import { ymd } from "@/lib/workers";
 import { EntryForm } from "./EntryForm";
+import { EntryList } from "./EntryList";
 import { MoneyTakenForm } from "./MoneyTakenForm";
 import { OwnerTookForm } from "./OwnerTookForm";
 
@@ -28,11 +28,10 @@ export function SimpleHome() {
   const t = useT();
   const { data: db, isError, refetch } = useDb();
   const now = useNow();
-  const { voidSale, deleteExpense, deleteAdvance, setOpening } = useMutations();
+  const { deleteExpense, deleteAdvance, setOpening } = useMutations();
   const [openingInput, setOpeningInput] = useState("");
   const shopName = useSettings((s) => s.shop.name);
   const [picked, setDay] = useState<string>();
-  const [editSale, setEditSale] = useState<Sale>();
   const [editExpense, setEditExpense] = useState<Expense>();
   const [sheet, setSheet] = useState<"entry" | "expense" | "money" | "owner" | "opening" | null>(null);
   const today = now ? ymd(now) : "";
@@ -43,7 +42,6 @@ export function SimpleHome() {
   const many = period !== "day";
   const rangeText = range && many ? `${formatDate(`${range.from}T12:00:00`)} – ${formatDate(`${range.to}T12:00:00`)}` : "";
 
-  const customer = (id?: string) => db?.customers.find((c) => c.id === id);
   const worker = (id?: string) => db?.workers.find((w) => w.id === id);
   const { role, boss, mayChange } = usePerms();
   // Owner and manager both record money the owner took (the manager often hands it over).
@@ -130,38 +128,7 @@ export function SimpleHome() {
       <div className="grid gap-4 lg:grid-cols-5">
         <Card className="p-4 md:p-5 lg:col-span-3">
           <h2 className="mb-3 font-semibold text-gray-900 dark:text-white">{t("todayEntries")} <span className="num text-gray-400">({v?.entries.length ?? 0})</span></h2>
-          {!v ? <Skeleton className="h-40 rounded-xl" /> : v.entries.length === 0 ? <p className="py-8 text-center text-sm text-gray-500">{t("noEntries")}</p> : (
-            <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-              {v.entries.map((s) => {
-                const c = customer(s.customerId), w = worker(saleWorkerId(s));
-                const names = saleWorkerIds(s).map((id) => worker(id)?.name).filter(Boolean).join(" + ");
-                return (
-                  <li key={s.id} className="flex items-center gap-3 py-2.5">
-                    {w ? <Avatar name={w.name} color={w.color} size={36} /> : <span className="size-9" />}
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-gray-900 dark:text-white">{c?.name ?? t("walkIn")}</p>
-                      <p className="num truncate text-xs text-gray-500">{many ? `${formatDate(s.createdAt)} · ` : ""}{formatTime(s.createdAt)} · {names}{c?.phone ? ` · ${c.phone}` : ""}</p>
-                    </div>
-                    <div className="text-end">
-                      <p className="num font-semibold text-gray-900 dark:text-white">{formatPKR(s.paid)}</p>
-                      <p className="text-xs text-gray-500">{s.payments.map((p) => t(p.method)).join(" + ")}{s.tip ? ` · ${t("tips")} ${formatPKR(s.tip)}` : ""}</p>
-                    </div>
-                    {isToday(s.createdAt) && (
-                      <button type="button" aria-label={t("edit")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-white/5" onClick={() => setEditSale(s)}>
-                        <Pencil className="size-4" />
-                      </button>
-                    )}
-                    {isToday(s.createdAt) && (
-                      <button type="button" aria-label={t("delete")} className="grid size-10 shrink-0 place-items-center rounded-lg text-gray-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-500/10"
-                        onClick={async () => { if (await confirmAsk({ title: t("askDeleteEntry"), body: `${c?.name ?? ""} · ${formatPKR(s.paid)}`, yes: t("yesDelete"), danger: true })) { voidSale(s.id); toast(t("deleted")); } }}>
-                        <Trash2 className="size-4" />
-                      </button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          {!v || !db ? <Skeleton className="h-40 rounded-xl" /> : <EntryList db={db} entries={v.entries} showDate={many} />}
         </Card>
 
         <Card className="p-4 md:p-5 lg:col-span-2">
@@ -202,7 +169,6 @@ export function SimpleHome() {
         </div>
       </BottomSheet>
       {db && <EntryForm db={db} open={sheet === "entry"} onOpenChange={(o) => setSheet(o ? "entry" : null)} />}
-      {db && editSale && <EntryForm key={editSale.id} db={db} sale={editSale} open onOpenChange={(o) => !o && setEditSale(undefined)} />}
       <ExpenseForm open={!!editExpense} expense={editExpense} onOpenChange={(o) => !o && setEditExpense(undefined)} />
       {db && mayAdvance && <MoneyTakenForm db={db} open={sheet === "money"} onOpenChange={(o) => setSheet(o ? "money" : null)} />}
       {isOwner && <OwnerTookForm open={sheet === "owner"} onOpenChange={(o) => setSheet(o ? "owner" : null)} />}

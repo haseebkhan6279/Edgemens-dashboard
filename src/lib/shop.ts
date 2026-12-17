@@ -21,18 +21,16 @@ const DEFAULT_SHOP: ShopProfile = {
   receiptFooter: "Shukriya! Dobara tashreef laaiye.", receiptShowAddress: true,
   taxPct: 0, maxDiscountPct: 30, loyaltyPer100: 1, defaultCommissionPct: 40,
 };
-const DEFAULT_ACCOUNTS: ShopAccount[] = [
+export const DEMO_ACCOUNTS: ShopAccount[] = [
+  // Demo payment accounts: no longer loaded; kept only for reference.
   { method: "jazzcash", title: "Muhammad Rafiq", number: "0300-1234567" },
   { method: "easypaisa", title: "Muhammad Rafiq", number: "0345-7654321" },
   { method: "bank", title: "Beauty Edge Mens Saloon", number: "0123-4567890-01", iban: "PK36MEZN0001230104567890", bank: "Meezan Bank" },
 ];
-/** Demo logins. PINs are a convenience lock for a shared shop phone, not real security: with Supabase, use Auth + RLS. */
+/** The real logins: Subhan, Umer and Inam. PINs are a convenience lock for a shared shop phone, not real security: with Supabase, use Auth + RLS. */
 export const DEFAULT_USERS: AppUser[] = [
   { id: "u1", name: "Subhan", role: "owner", pin: "1234", active: true },
   { id: "u2", name: "Umer", role: "manager", pin: "2222", active: true },
-  { id: "u3", name: "Bilal (Cashier)", role: "cashier", pin: "3333", active: true },
-  { id: "u4", name: "Ustad Rafiq", role: "worker", pin: "4444", workerId: "w1", active: true },
-  { id: "u5", name: "Shahid Hussain", role: "worker", pin: "5555", workerId: "w2", active: true },
   { id: "u6", name: "Inam Hussain", role: "owner", pin: "6666", active: true, readOnly: true },
 ];
 
@@ -40,6 +38,9 @@ export const DEFAULT_USERS: AppUser[] = [
  * One-time update of a shop's saved users (on this phone or from the cloud): the owner is Subhan, the manager
  * Umer, and Inam Hussain is added as a view-only owner. Runs only while Inam is missing, so later renames stay.
  */
+/** The only logins kept when demo data is removed. */
+export const REAL_USER_IDS = ["u1", "u2", "u6"];
+
 export function withShopStaff(users: AppUser[]): AppUser[] {
   if (users.some((u) => u.id === "u6")) return users;
   const named = users.map((u) =>
@@ -61,11 +62,11 @@ interface SettingsState {
 }
 
 export const useSettings = create<SettingsState>()(persist((set) => ({
-  shop: DEFAULT_SHOP, accounts: DEFAULT_ACCOUNTS, users: DEFAULT_USERS,
+  shop: DEFAULT_SHOP, accounts: [], users: DEFAULT_USERS,
   setShop: (p) => set((s) => ({ shop: { ...s.shop, ...p } })),
   setAccounts: (accounts) => set({ accounts }),
   saveUser: (u) => set((s) => ({ users: s.users.some((x) => x.id === u.id) ? s.users.map((x) => (x.id === u.id ? u : x)) : [...s.users, u] })),
-  reset: () => set({ shop: DEFAULT_SHOP, accounts: DEFAULT_ACCOUNTS, users: DEFAULT_USERS }),
+  reset: () => set({ shop: DEFAULT_SHOP, accounts: [], users: DEFAULT_USERS }),
 }), {
   name: "cutting-settings", skipHydration: true,
   merge: (saved, current) => { const s = { ...current, ...(saved as Partial<SettingsState>) }; return { ...s, users: withShopStaff(s.users) }; },
