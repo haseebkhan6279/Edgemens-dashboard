@@ -73,7 +73,7 @@ export function CustomersPage() {
       <PageHeader title={t("customers")} subtitle={db ? <span className="num" aria-live="polite">{rows.length === db.customers.length ? rows.length : t("nOfTotal", { n: rows.length, total: db.customers.length })}</span> : undefined}
         actions={<span className="hidden lg:block"><Button onClick={() => { setEditing(undefined); setFormOpen(true); }}><Plus className="size-4" />{t("addCustomer")}</Button></span>} />
 
-      <div className="sticky top-16 z-20 -mx-4 space-y-3 bg-gray-50/90 px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 dark:bg-gray-950/90 lg:dark:bg-transparent">
+      <div className="sticky top-[calc(4rem+var(--safe-top))] z-20 -mx-4 space-y-3 bg-gray-50/90 px-4 py-2 backdrop-blur lg:static lg:mx-0 lg:bg-transparent lg:px-0 lg:py-0 dark:bg-gray-950/90 lg:dark:bg-transparent">
         <label className="relative block">
           <span className="sr-only">{t("search")}</span>
           <Search className="pointer-events-none absolute start-4 top-1/2 size-5 -translate-y-1/2 text-gray-400" />

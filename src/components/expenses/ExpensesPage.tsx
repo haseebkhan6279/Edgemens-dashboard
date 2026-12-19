@@ -95,7 +95,7 @@ export function ExpensesPage() {
 
       <div className="flex items-center gap-2">
         <button type="button" aria-label="Previous month" onClick={() => { setOffset(offset - 1); setPickedDay(undefined); }} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"><ChevronLeft className="size-4 rtl:rotate-180" /></button>
-        <p className="min-w-40 text-center font-semibold text-gray-900 dark:text-white">{v.month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
+        <p className="min-w-40 flex-1 text-center font-semibold sm:flex-none text-gray-900 dark:text-white">{v.month.toLocaleDateString("en-GB", { month: "long", year: "numeric" })}</p>
         <button type="button" aria-label="Next month" disabled={offset >= 0} onClick={() => { setOffset(offset + 1); setPickedDay(undefined); }} className="grid size-11 place-items-center rounded-xl border border-gray-200 bg-white disabled:opacity-40 dark:border-gray-800 dark:bg-gray-900"><ChevronRight className="size-4 rtl:rotate-180" /></button>
       </div>
 

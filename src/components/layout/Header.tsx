@@ -42,7 +42,7 @@ export function Header() {
   const shopName = useSettings((s) => s.shop.name);
   const role = useCurrentUser()?.role;
   return (
-    <header className="sticky top-0 z-30 border-b border-gray-200/70 bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:bg-white/60 dark:border-gray-800/70 dark:bg-gray-900/60">
+    <header className="sticky top-0 z-30 pt-[var(--safe-top)] border-b border-gray-200/70 bg-white/70 backdrop-blur-xl supports-[backdrop-filter]:bg-white/60 dark:border-gray-800/70 dark:bg-gray-900/60">
       <div className="flex h-16 items-center gap-3 px-4 lg:h-[72px] lg:px-6">
         <div className="hidden lg:block">
           <IconButton label="Toggle sidebar" onClick={toggleSidebar}><Menu className="size-5" /></IconButton>

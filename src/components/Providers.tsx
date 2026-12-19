@@ -66,7 +66,7 @@ export function Providers({ children }: { children: ReactNode }) {
       {children}
       <ConfirmHost />
       {/* Big, plain confirmations ("Sale saved ✓") that are easy to read at a glance. */}
-      <Toaster position="top-center" richColors closeButton theme={theme} duration={4000}
+      <Toaster position="top-center" richColors closeButton theme={theme} duration={4000} mobileOffset={{ top: "calc(var(--safe-top) + 16px)" }}
         toastOptions={{ classNames: { toast: "!rounded-2xl !px-5 !py-4 !text-sm !gap-3 !shadow-lift", title: "!text-sm !font-semibold", description: "!text-sm", actionButton: "!h-10 !rounded-lg !px-4 !text-sm !font-semibold", icon: "!size-6" } }} />
     </QueryClientProvider>
   );

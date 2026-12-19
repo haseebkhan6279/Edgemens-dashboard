@@ -44,13 +44,13 @@ export function HistoryPage() {
           <h1 className="text-xl font-semibold tracking-tight text-gray-900 md:text-2xl dark:text-white">{t("history")}</h1>
           <p className="num mt-1 text-sm text-gray-500">{rangeText}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
           <Segmented label={t("period")} value={period} onChange={setPeriod} options={[
             { value: "day", label: t("dayView"), icon: CalendarClock },
             { value: "week", label: t("weekView"), icon: CalendarRange },
             { value: "month", label: t("monthOnly"), icon: CalendarDays },
           ]} />
-          <div className="w-44">
+          <div className="w-full sm:w-44">
             <DateInput display={day ? formatDate(`${day}T12:00:00`) : ""} value={day} max={today} onChange={(e) => setDay(e.target.value || undefined)} aria-label={t("date")} />
           </div>
         </div>
