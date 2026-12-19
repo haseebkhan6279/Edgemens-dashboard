@@ -41,6 +41,7 @@ export interface SalePayment {
   proofUrl?: string; at?: string; // at: when received (recoveries come later than the sale)
 }
 export interface SaleItem { serviceId?: ID; productId?: ID; name: string; qty: number; price: number; workerId: ID; commission: number; /** This worker's tip (when several workers serve one customer). */ tip?: number }
+export type VisitType = "new" | "repeat";
 export interface Sale {
   id: ID; receiptNo: string; customerId?: ID; items: SaleItem[]; subtotal: number; discount: number; tax?: number; couponCode?: string;
   total: number; paid: number; payments: SalePayment[]; status: PaymentStatus; createdAt: string;
@@ -48,6 +49,8 @@ export interface Sale {
   points?: number;
   /** Tip the customer gave; it goes in full to the worker who did the work. */
   tip?: number;
+  /** What the manager answered when no earlier visit was on record. Earlier visits always win (see visitTypes). */
+  visit?: VisitType;
 }
 export interface Expense {
   id: ID; category: ExpenseCategory; amount: number; date: string; method: PaymentMethod;

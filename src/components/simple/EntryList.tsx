@@ -1,16 +1,18 @@
 "use client";
 import { Pencil, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { confirmAsk } from "@/components/ui/Confirm";
 import { Avatar } from "@/components/ui/PageHeader";
 import { useMutations } from "@/lib/api";
+import { visitTypes } from "@/lib/customers";
 import { formatDate, formatPKR, formatTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { saleWorkerId, saleWorkerIds } from "@/lib/simple";
 import type { Db, Sale } from "@/lib/types";
 import { usePerms } from "@/lib/useCurrentUser";
 import { EntryForm } from "./EntryForm";
+import { VisitBadge } from "./VisitType";
 
 /** Customer entries with Edit and Delete (only for those allowed to change that day). */
 export function EntryList({ db, entries, showDate }: { db: Db; entries: Sale[]; showDate?: boolean }) {
@@ -18,6 +20,7 @@ export function EntryList({ db, entries, showDate }: { db: Db; entries: Sale[]; 
   const { voidSale } = useMutations();
   const { mayChange } = usePerms();
   const [editSale, setEditSale] = useState<Sale>();
+  const types = useMemo(() => visitTypes(db), [db]);
   const customer = (id?: string) => db.customers.find((c) => c.id === id);
   const worker = (id?: string) => db.workers.find((w) => w.id === id);
 
@@ -28,12 +31,12 @@ export function EntryList({ db, entries, showDate }: { db: Db; entries: Sale[]; 
         {entries.map((s) => {
           const c = customer(s.customerId), w = worker(saleWorkerId(s));
           const names = saleWorkerIds(s).map((id) => worker(id)?.name).filter(Boolean).join(" + ");
-          const may = mayChange(s.createdAt);
+          const may = mayChange(s.createdAt), type = types.get(s.id);
           return (
             <li key={s.id} className="flex items-center gap-3 py-2.5">
               {w ? <Avatar name={w.name} color={w.color} size={36} /> : <span className="size-9" />}
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium text-gray-900 dark:text-white">{c?.name ?? t("walkIn")}</p>
+                <p className="flex flex-wrap items-center gap-x-1.5 font-medium text-gray-900 dark:text-white"><span className="max-w-full truncate">{c?.name ?? t("walkIn")}</span>{type && <VisitBadge type={type} />}</p>
                 <p className="num truncate text-xs text-gray-500">{showDate ? `${formatDate(s.createdAt)} · ` : ""}{formatTime(s.createdAt)} · {names}{c?.phone ? ` · ${c.phone}` : ""}</p>
               </div>
               <div className="text-end">

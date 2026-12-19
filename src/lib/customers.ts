@@ -1,4 +1,4 @@
-import type { Customer, Db } from "./types";
+import type { Customer, Db, Sale, VisitType } from "./types";
 
 const DAY = 86400000;
 export interface CustomerStats { visits: number; totalSpent: number; avgSpend: number; lastVisit?: string; balance: number; inactive: boolean }
@@ -17,6 +17,24 @@ export function customerStats(db: Db, now: Date): Map<string, CustomerStats> {
     st.inactive = !st.lastVisit || now.getTime() - new Date(st.lastVisit).getTime() > 30 * DAY;
   }
   return m;
+}
+
+/** How many visits this customer already had before the given entry (or in all, for a new entry). */
+export const earlierVisits = (db: Db, customerId: string, entry?: Sale) =>
+  db.sales.filter((s) => s.customerId === customerId && s.id !== entry?.id && (!entry || s.createdAt < entry.createdAt)).length;
+
+/**
+ * New or Repeated for every entry, by sale id. The first recorded visit is New, unless the manager marked the
+ * customer as a regular from before the app; every later visit is Repeated. Entries without a customer are left out.
+ */
+export function visitTypes(db: Db): Map<string, VisitType> {
+  const seen = new Set<string>(), out = new Map<string, VisitType>();
+  for (const s of [...db.sales].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
+    if (!s.customerId) continue;
+    out.set(s.id, seen.has(s.customerId) ? "repeat" : s.visit ?? "new");
+    seen.add(s.customerId);
+  }
+  return out;
 }
 
 export const initials = (name: string) => name.split(" ").map((p) => p[0]).slice(0, 2).join("").toUpperCase();

@@ -6,16 +6,17 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button, Field, Input } from "@/components/ui/Form";
 import { Avatar } from "@/components/ui/PageHeader";
 import { uid, useMutations } from "@/lib/api";
-import { matchesSearch } from "@/lib/customers";
+import { earlierVisits, matchesSearch } from "@/lib/customers";
 import { formatPKR } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { COMMISSION_PCT, commissionFor } from "@/lib/simple";
-import type { Customer, Db, Sale } from "@/lib/types";
+import type { Customer, Db, Sale, VisitType } from "@/lib/types";
 import { useUi } from "@/store/ui";
 import { toast } from "sonner";
 import { usePerms } from "@/lib/useCurrentUser";
 
 import { PaidFrom, type OutMethod } from "./PaidFrom";
+import { VisitPicker } from "./VisitType";
 const digits = (s: string) => s.replace(/\D/g, "");
 type Row = { workerId: string; amount: string; tip: string };
 
@@ -37,12 +38,17 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
   const [method, setMethod] = useState<OutMethod>(editing?.payments[0]?.method === "jazzcash" ? "jazzcash" : "cash");
   // One row per worker who worked on this customer: their own amount and tip. No worker is picked in advance.
   const [rows, setRows] = useState<Row[]>(() => editing ? editing.items.filter((i) => i.workerId).map((i, n) => ({ workerId: i.workerId!, amount: String(i.price * i.qty), tip: String((i.tip ?? (n === 0 ? editing.tip ?? 0 : 0)) || "") })) : []);
+  const [answer, setAnswer] = useState<VisitType>(editing?.visit ?? "new");
   const [tried, setTried] = useState(false);
 
   const workers = db.workers.filter((w) => w.active);
   const lines = rows.map((r) => ({ ...r, worker: workers.find((w) => w.id === r.workerId)!, value: Number(r.amount) || 0, tipValue: Number(r.tip) || 0 })).filter((r) => r.worker);
   const value = lines.reduce((a, r) => a + r.value, 0), tipValue = lines.reduce((a, r) => a + r.tipValue, 0);
   const missingAmount = lines.some((r) => !r.value);
+  // Same number as an old customer = the same person, so their visits stay together.
+  const known = picked ?? (digits(phone).length >= 10 ? db.customers.find((c) => digits(c.phone) === digits(phone)) : undefined);
+  // Earlier visits on record decide New / Repeated; only without any does the manager's answer count.
+  const earlier = known ? earlierVisits(db, known.id, editing) : 0;
   const q = (picked ? "" : name.trim() || digits(phone));
   const matches = q.length >= 2 ? db.customers.filter((c) => matchesSearch(c, q)).slice(0, 4) : [];
   // Repeat customers: the most recent ones first, so a regular is one tap instead of typing the name again.
@@ -55,15 +61,14 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
   const toggle = (id: string) => setRows((rs) => rs.some((r) => r.workerId === id) ? rs.filter((r) => r.workerId !== id) : [...rs, { workerId: id, amount: "", tip: "" }]);
   const edit = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.workerId === id ? { ...r, ...patch } : r)));
 
-  const reset = () => { setName(""); setPhone(""); setPicked(undefined); setMethod("cash"); setRows([]); setTried(false); };
-  const pick = (c: Customer) => { setPicked(c); setName(c.name); setPhone(c.phone); };
-  const unpick = () => { setPicked(undefined); setName(""); setPhone(""); };
+  const reset = () => { setName(""); setPhone(""); setPicked(undefined); setMethod("cash"); setRows([]); setAnswer("new"); setTried(false); };
+  const pick = (c: Customer) => { setPicked(c); setName(c.name); setPhone(c.phone); setAnswer("new"); };
+  const unpick = () => { setPicked(undefined); setName(""); setPhone(""); setAnswer("new"); };
 
   const save = () => {
     setTried(true);
     if (!name.trim() || !lines.length || missingAmount) return;
-    // Same number as an old customer = the same person, so their visits stay together.
-    let customer = picked ?? (digits(phone).length >= 10 ? db.customers.find((c) => digits(c.phone) === digits(phone)) : undefined);
+    let customer = known;
     if (!customer) {
       customer = { id: uid("c"), name: name.trim(), phone: phone.trim(), whatsapp: phone.trim(), gender: "male", tag: "new", createdAt: new Date().toISOString(), loyaltyPoints: 0, openingPoints: 0 };
       saveCustomer(customer);
@@ -78,6 +83,7 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
       // The owner sees JazzCash land in their own account, so it is not sent to a separate checking queue.
       payments: [{ method, amount: value, at: editing?.payments[0]?.at ?? at, verification: method === "cash" ? "not_required" : "verified" }],
       status: "paid", createdAt: at, tip: tipValue || undefined,
+      visit: earlier ? undefined : answer,
     };
     if (editing) { updateSale(sale); toast.success(t("saved"), { description: `${customer.name} · ${formatPKR(value + tipValue)}` }); onOpenChange(false); return; }
     addSale(sale);
@@ -138,6 +144,8 @@ export function EntryForm({ db, open, onOpenChange, sale: editing }: { db: Db; o
             )}
           </div>
         )}
+
+        <VisitPicker value={earlier ? "repeat" : answer} onChange={setAnswer} earlier={earlier} />
 
         <div>
           <p className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">{t("whichWorkers")}</p>
