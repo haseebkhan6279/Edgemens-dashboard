@@ -15,7 +15,6 @@ import type { Worker } from "@/lib/types";
 const schema = z.object({
   name: z.string().trim().min(2),
   phone: z.string().trim().regex(PK_PHONE_REGEX, "Use 03XX-XXXXXXX"),
-  cnic: z.string().trim().regex(/^\d{5}-\d{7}-\d$/, "Use 35202-1234567-1"),
   role: z.string().trim().min(2),
   joinedAt: z.string().min(1),
   salaryType: z.enum(["fixed", "commission", "fixed_commission"]),
@@ -33,8 +32,8 @@ export function WorkerForm({ open, onOpenChange, worker }: { open: boolean; onOp
   const { register, handleSubmit, watch, formState: { errors } } = useForm<In, unknown, Out>({
     resolver: zodResolver(schema),
     values: worker
-      ? { name: worker.name, phone: worker.phone, cnic: worker.cnic, role: worker.role, joinedAt: worker.joinedAt, salaryType: worker.salaryType, fixedSalary: worker.fixedSalary, commissionPct: worker.commissionPct, active: worker.active }
-      : { name: "", phone: "", cnic: "", role: "Barber", joinedAt: new Date().toISOString().slice(0, 10), salaryType: "commission", fixedSalary: 0, commissionPct: SHOP.defaultCommissionPct, active: true },
+      ? { name: worker.name, phone: worker.phone, role: worker.role, joinedAt: worker.joinedAt, salaryType: worker.salaryType, fixedSalary: worker.fixedSalary, commissionPct: worker.commissionPct, active: worker.active }
+      : { name: "", phone: "", role: "Barber", joinedAt: new Date().toISOString().slice(0, 10), salaryType: "commission", fixedSalary: 0, commissionPct: SHOP.defaultCommissionPct, active: true },
   });
   const st = watch("salaryType");
   const submit = (v: Out) => {
@@ -48,7 +47,6 @@ export function WorkerForm({ open, onOpenChange, worker }: { open: boolean; onOp
         <Field label={t("name")} error={errors.name?.message}><Input {...register("name")} /></Field>
         <Field label={t("role")} error={errors.role?.message}><Input {...register("role")} /></Field>
         <Field label={t("phone")} error={errors.phone?.message}><Input inputMode="tel" placeholder="0300-1234567" {...register("phone")} /></Field>
-        <Field label={t("cnic")} error={errors.cnic?.message}><Input inputMode="numeric" placeholder="35202-1234567-1" {...register("cnic")} /></Field>
         <Field label={t("joiningDate")}><Input type="date" {...register("joinedAt")} /></Field>
         <Field label={t("salaryType")}>
           <Select {...register("salaryType")}>{(["fixed", "commission", "fixed_commission"] as const).map((s) => <option key={s} value={s}>{t(`salary_${s}` as TKey)}</option>)}</Select>

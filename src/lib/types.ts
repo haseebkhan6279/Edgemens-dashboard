@@ -22,7 +22,7 @@ export interface Customer {
   loyaltyPoints: number; openingPoints?: number;
 }
 export interface Worker {
-  id: ID; name: string; phone: string; cnic: string; role: string; joinedAt: string;
+  id: ID; name: string; phone: string; role: string; joinedAt: string;
   salaryType: SalaryType; fixedSalary: number; commissionPct: number; active: boolean; color: string;
 }
 export interface Service {

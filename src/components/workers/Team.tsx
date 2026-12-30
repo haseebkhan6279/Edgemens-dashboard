@@ -40,7 +40,7 @@ export function Team({ db, now, formOpen, setFormOpen }: { db: Db; now: Date; fo
                   <div><dt className="text-[11px] text-gray-500">{t("netPayable")}</dt><dd className="font-semibold text-brand-600 dark:text-brand-300">{formatPKR(p.net)}</dd></div>
                 </dl>
                 <div className="mt-3 flex items-center justify-between text-xs text-gray-500">
-                  <span className="num">{t("since")} {formatDate(w.joinedAt)} · {w.cnic}</span>
+                  <span className="num">{t("since")} {formatDate(w.joinedAt)}</span>
                   <a href={`tel:${w.phone.replace(/\D/g, "")}`} aria-label={`${t("call")} ${w.name}`} className="grid size-11 place-items-center rounded-xl text-gray-500 hover:bg-gray-100 dark:hover:bg-white/5"><Phone className="size-4" /></a>
                 </div>
               </Card>

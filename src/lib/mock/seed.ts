@@ -34,11 +34,11 @@ export const SERVICES: Service[] = [
 ];
 
 const WORKERS: Omit<Worker, "color">[] = [
-  { id: "w1", name: "Ustad Rafiq", phone: "0300-4512367", cnic: "35202-1234567-1", role: "Senior Barber", joinedAt: "2019-03-01", salaryType: "fixed_commission", fixedSalary: 25000, commissionPct: 40, active: true },
-  { id: "w2", name: "Shahid Hussain", phone: "0321-7788123", cnic: "35201-7654321-3", role: "Barber", joinedAt: "2021-06-15", salaryType: "commission", fixedSalary: 0, commissionPct: 45, active: true },
-  { id: "w3", name: "Nadeem Akhtar", phone: "0333-9081726", cnic: "35202-1122334-5", role: "Barber", joinedAt: "2022-01-10", salaryType: "commission", fixedSalary: 0, commissionPct: 45, active: true },
-  { id: "w4", name: "Sajid Mehmood", phone: "0345-6677889", cnic: "35200-9988776-7", role: "Facial Expert", joinedAt: "2023-02-20", salaryType: "fixed_commission", fixedSalary: 20000, commissionPct: 30, active: true },
-  { id: "w5", name: "Arif (Chotu)", phone: "0312-3344556", cnic: "35202-5566778-9", role: "Junior / Helper", joinedAt: "2024-08-05", salaryType: "fixed", fixedSalary: 18000, commissionPct: 0, active: true },
+  { id: "w1", name: "Ustad Rafiq", phone: "0300-4512367", role: "Senior Barber", joinedAt: "2019-03-01", salaryType: "fixed_commission", fixedSalary: 25000, commissionPct: 40, active: true },
+  { id: "w2", name: "Shahid Hussain", phone: "0321-7788123", role: "Barber", joinedAt: "2021-06-15", salaryType: "commission", fixedSalary: 0, commissionPct: 45, active: true },
+  { id: "w3", name: "Nadeem Akhtar", phone: "0333-9081726", role: "Barber", joinedAt: "2022-01-10", salaryType: "commission", fixedSalary: 0, commissionPct: 45, active: true },
+  { id: "w4", name: "Sajid Mehmood", phone: "0345-6677889", role: "Facial Expert", joinedAt: "2023-02-20", salaryType: "fixed_commission", fixedSalary: 20000, commissionPct: 30, active: true },
+  { id: "w5", name: "Arif (Chotu)", phone: "0312-3344556", role: "Junior / Helper", joinedAt: "2024-08-05", salaryType: "fixed", fixedSalary: 18000, commissionPct: 0, active: true },
 ];
 
 const PRODUCTS: Product[] = [
