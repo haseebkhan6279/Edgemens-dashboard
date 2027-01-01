@@ -11,8 +11,8 @@ export const COMMISSION_PCT = 35;
 
 export const commissionFor = (amount: number) => Math.round((amount * COMMISSION_PCT) / 100);
 /**
- * Entries were saved at 33% by mistake until 2027-01-01. Moves them all to COMMISSION_PCT, paid out or not; the
- * payouts themselves keep the amount really handed over. Only shares that are exactly the old 33% change, so running
+ * Entries were saved at 33% by mistake until 2027-01-01. Moves them all to COMMISSION_PCT, paid out or not, and then
+ * the payouts made from them (the shop really handed over 35%). Only shares that are exactly the old 33% change, so running
  * it again does nothing, and entries from a phone still on the old version are corrected when they arrive.
  */
 export function fixOldShares(db: Db): Db {
@@ -28,7 +28,31 @@ export function fixOldShares(db: Db): Db {
     if (!touched) return s;
     changed = true; return { ...s, items };
   });
-  return changed ? { ...db, sales } : db;
+  return fixOldPayouts(changed ? { ...db, sales } : db);
+}
+/** Phones still on the old version may pay at 33% for a few days; payouts after this are never touched. */
+const OLD_PAYOUTS_UNTIL = "2027-01-08T00:00:00.000Z";
+/**
+ * Raises a payout made from 33% shares to the 35% total of the same entries (those since the worker's payout before
+ * it). A payout that doesn't fit between its entries' 33% and 35% totals has another reason to differ: it stays.
+ */
+function fixOldPayouts(db: Db): Db {
+  let changed = false;
+  const payouts = db.payouts.map((p) => {
+    if (p.paidAt >= OLD_PAYOUTS_UNTIL || p.fixed) return p;
+    const since = db.payouts.reduce((a, x) => (x.workerId === p.workerId && x.paidAt < p.paidAt && x.paidAt > a ? x.paidAt : a), "");
+    let low = 0, full = 0;
+    for (const s of db.sales) {
+      if (s.createdAt <= since || s.createdAt > p.paidAt) continue;
+      const { commission, tip } = workerPart(s, p.workerId);
+      const old = s.items.filter((i) => i.workerId === p.workerId)
+        .reduce((a, i) => a + (i.serviceId || i.productId ? i.commission : Math.min(i.commission, Math.round((i.price * i.qty * 33) / 100))), 0);
+      low += old + tip; full += commission + tip;
+    }
+    if (p.commission < low || p.commission >= full) return p;
+    changed = true; return { ...p, commission: full, net: p.net + full - p.commission };
+  });
+  return changed ? { ...db, payouts } : db;
 }
 export const saleWorkerId = (s: Sale) => s.items[0]?.workerId;
 /** Every worker who worked on this customer (one entry can have several). */
