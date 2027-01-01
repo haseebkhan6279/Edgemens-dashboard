@@ -8,6 +8,7 @@ import { useOutbox } from "@/store/outbox";
 import type { CashClosing, Expense, Product, RecurringExpense, StockMove, Advance, Leave, Payout, Worker, Booking, Customer, Db, PaymentMethod, Sale, SalePayment, Service, VerificationStatus, Coupon, Campaign } from "./types";
 import { providers } from "./payments/provider";
 import { SHOP, REAL_USER_IDS, useSettings } from "./shop";
+import { fixOldShares } from "./simple";
 import { ymd } from "./workers";
 
 /**
@@ -38,6 +39,8 @@ export async function fetchDb(): Promise<Db> {
   if (!cache) {
     const saved = await idbGet<Db>(KEY).catch(() => undefined);
     cache = saved && saved.coupons ? derive(migrate(saved)) : EMPTY;
+    // With the cloud on, this waits for the sync: another phone may have paid the worker already.
+    if (!cloudEnabled) cache = fixOldShares(cache);
     if (saved && cache !== saved) { persistDb(cache); enqueue(diff(saved, cache)); }
     if (!saved) persistDb(cache);
     if (cloudEnabled) {
@@ -67,7 +70,7 @@ async function syncFromCloud(): Promise<boolean> {
     await flush();
   } else {
     const pulled = applyRows(first ? EMPTY : before, rows);
-    cache = derive(pulled);
+    cache = derive(fixOldShares(pulled));
     enqueue(diff(pulled, cache)); // records from older app versions get their starting values once
   }
   await markPulled(shopId, rows);

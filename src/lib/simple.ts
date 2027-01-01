@@ -7,9 +7,31 @@ import { ymd } from "./workers";
  * when the shop pays them. The full modules (POS, stock, marketing…) stay in the code, hidden from the menu.
  */
 export const SIMPLE_MODE = true;
-export const COMMISSION_PCT = 33;
+export const COMMISSION_PCT = 35;
 
 export const commissionFor = (amount: number) => Math.round((amount * COMMISSION_PCT) / 100);
+/**
+ * Entries were saved at 33% by mistake until 2027-01-01. Moves the ones not yet paid out to COMMISSION_PCT; work a
+ * worker was already paid for keeps its share. Only shares that are exactly the old 33% change, so running it again
+ * does nothing, and entries from a phone still on the old version are corrected when they arrive.
+ */
+export function fixOldShares(db: Db): Db {
+  const paidAt = new Map<string, string>();
+  for (const p of db.payouts) if (p.paidAt > (paidAt.get(p.workerId) ?? "")) paidAt.set(p.workerId, p.paidAt);
+  let changed = false;
+  const sales = db.sales.map((s) => {
+    let touched = false;
+    const items = s.items.map((i) => {
+      const amount = i.price * i.qty, share = commissionFor(amount);
+      if (i.serviceId || i.productId || !i.workerId || s.createdAt <= (paidAt.get(i.workerId) ?? "")
+        || i.commission !== Math.round((amount * 33) / 100) || i.commission === share) return i;
+      touched = true; return { ...i, commission: share };
+    });
+    if (!touched) return s;
+    changed = true; return { ...s, items };
+  });
+  return changed ? { ...db, sales } : db;
+}
 export const saleWorkerId = (s: Sale) => s.items[0]?.workerId;
 /** Every worker who worked on this customer (one entry can have several). */
 export const saleWorkerIds = (s: Sale) => [...new Set(s.items.map((i) => i.workerId).filter(Boolean))];
