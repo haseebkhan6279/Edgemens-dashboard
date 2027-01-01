@@ -39,7 +39,7 @@ export async function fetchDb(): Promise<Db> {
   if (!cache) {
     const saved = await idbGet<Db>(KEY).catch(() => undefined);
     cache = saved && saved.coupons ? derive(migrate(saved)) : EMPTY;
-    // With the cloud on, this waits for the sync: another phone may have paid the worker already.
+    // With the cloud on, this waits for the sync: another phone may have changed the entry already.
     if (!cloudEnabled) cache = fixOldShares(cache);
     if (saved && cache !== saved) { persistDb(cache); enqueue(diff(saved, cache)); }
     if (!saved) persistDb(cache);

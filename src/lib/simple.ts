@@ -11,19 +11,17 @@ export const COMMISSION_PCT = 35;
 
 export const commissionFor = (amount: number) => Math.round((amount * COMMISSION_PCT) / 100);
 /**
- * Entries were saved at 33% by mistake until 2027-01-01. Moves the ones not yet paid out to COMMISSION_PCT; work a
- * worker was already paid for keeps its share. Only shares that are exactly the old 33% change, so running it again
- * does nothing, and entries from a phone still on the old version are corrected when they arrive.
+ * Entries were saved at 33% by mistake until 2027-01-01. Moves them all to COMMISSION_PCT, paid out or not; the
+ * payouts themselves keep the amount really handed over. Only shares that are exactly the old 33% change, so running
+ * it again does nothing, and entries from a phone still on the old version are corrected when they arrive.
  */
 export function fixOldShares(db: Db): Db {
-  const paidAt = new Map<string, string>();
-  for (const p of db.payouts) if (p.paidAt > (paidAt.get(p.workerId) ?? "")) paidAt.set(p.workerId, p.paidAt);
   let changed = false;
   const sales = db.sales.map((s) => {
     let touched = false;
     const items = s.items.map((i) => {
       const amount = i.price * i.qty, share = commissionFor(amount);
-      if (i.serviceId || i.productId || !i.workerId || s.createdAt <= (paidAt.get(i.workerId) ?? "")
+      if (i.serviceId || i.productId || !i.workerId
         || i.commission !== Math.round((amount * 33) / 100) || i.commission === share) return i;
       touched = true; return { ...i, commission: share };
     });
